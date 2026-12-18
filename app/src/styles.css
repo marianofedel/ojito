@@ -259,3 +259,15 @@ details.tech .in{padding:16px 0 20px;display:flex;flex-direction:column;gap:12px
 .nf h1{font-size:var(--oj-text-display);line-height:var(--oj-leading-display)}
 .nf .lab{font-weight:700;color:var(--oj-muted);letter-spacing:.02em}
 @media(min-width:900px){.nf{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;padding:48px 0}.nf .eye{width:100%;max-width:340px;justify-self:center}}
+
+/* 18 dic: Cómo funciona */
+.como h1{font-size:var(--oj-text-h1)}
+.como .res,.como .que{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.como .res li{display:flex;gap:14px;align-items:flex-start;background:var(--oj-surface);border:1px solid var(--oj-line);border-radius:var(--oj-radius-lg);padding:14px 16px}
+.como .res .mark{width:48px;height:48px;flex:none}
+.como .res h3{font-size:17px;margin:2px 0 4px}
+.como .que{gap:8px}
+.como .que li{display:flex;gap:10px;align-items:center}
+.como .que .ms{color:var(--oj-muted)}
+@media(min-width:640px){.como .res,.como .que{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:479px){.topnav{gap:0 10px}.topnav a{font-size:15px}.top .wrap>.small{display:none}}

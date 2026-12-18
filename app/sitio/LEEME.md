@@ -8,11 +8,9 @@ La arma `python3 build.py --sitio` desde app/. Es la misma página que ojito.htm
 
 Si el resultado viene guardado (analizado hace menos de 24 h), arriba se ve "Revisado el …".
 
-## Lo que tiene que cambiar en deploy/ (no lo toqué)
+## Qué copia deploy/
 
-El script `sitio` de deploy/package.json copia hoy `../app/ojito.html`. Tiene que copiar esta carpeta:
-
-    mkdir -p public && cp -r ../app/sitio/index.html ../app/sitio/fonts public/ && cp sitio/_headers public/_headers
+`npm run sitio` (deploy/package.json) copia esta carpeta entera a `deploy/public/`, salvo este LEEME, y repite `index.html` como `404.html` para las direcciones que no existen.
 
 Pedir revisión sigue sin conectarse a `/api/revision`: la página muestra el aviso del prototipo.
 

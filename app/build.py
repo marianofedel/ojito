@@ -120,10 +120,10 @@ def page_html(fonts_head, extra_head='', extra_body='', mode_js=''):
 </head>
 <body>
 <a class="sr" href="#app">Ir al contenido</a>
-<header class="top"><div class="wrap"><a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['logo']}<span>Ojito</span></a><span class="grow"></span><nav class="topnav" aria-label="Principal"><a href="#ya-analizados">Ya analizados</a></nav>{'' if mode_js else '<span class="small muted">Prototipo</span>'}</div></header>
+<header class="top"><div class="wrap"><a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['logo']}<span>Ojito</span></a><span class="grow"></span><nav class="topnav" aria-label="Principal"><a href="#ya-analizados">Ya analizados</a><a href="#como-funciona">Cómo funciona</a></nav>{'' if mode_js else '<span class="small muted">Prototipo</span>'}</div></header>
 <main id="app" tabindex="-1"><div class="wrap"><p>Cargando Ojito…</p></div></main>
 {'<div id="ts" class="wrap" style="display:flex;justify-content:center"></div>' if mode_js else ''}
-<footer class="foot"><div class="wrap"><p class="muted" style="max-width:520px;margin:0">Ojito es una ayuda para decidir, no una garantía. Revisamos lo que se puede ver desde afuera del repo.</p><nav aria-label="Pie"><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a><a href="#si-ya-lo-ejecutaste">Si ya lo ejecutaste</a></nav></div></footer>
+<footer class="foot"><div class="wrap"><p class="muted" style="max-width:520px;margin:0">Ojito es una ayuda para decidir, no una garantía. Revisamos lo que se puede ver desde afuera del repo.</p><nav aria-label="Pie"><a href="#como-funciona">Cómo funciona</a><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a><a href="#si-ya-lo-ejecutaste">Si ya lo ejecutaste</a></nav></div></footer>
 <script>{mode_js}{data_js}</script>
 <script>{engine}</script>
 {extra_body}<script>{app}</script>

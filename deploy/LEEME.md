@@ -5,8 +5,8 @@ ojito.marianofedel.com.ar. **Todavía no está publicado.** El 18 de diciembre c
 de Cloudflare, con sus tablas, y subí el código al repo privado marianofedel/ojito. Nada más
 se tocó en tus cuentas.
 
-> Todavía no es la versión final: `app/src/legal.txt` está detrás de la última Privacidad del
-> Doc (modo mixto), y el favicon, la 404 y las pantallas de error se están diseñando.
+> Desde el 18 de diciembre la página ya trae los legales de `legales-ojito.md`, la 404, las
+> pantallas de error y los íconos. Lo que sigue en amarillo en los legales hay que completarlo antes de publicar.
 
 ## Qué hay
 
@@ -67,7 +67,8 @@ La página primero busca lo guardado, después revisa desde el navegador con las
 persona y solo si no alcanzan usa el servidor. Para eso la política de contenido (en
 `src/worker.js` y `sitio/_headers`) ya deja que el navegador hable con api.github.com,
 raw.githubusercontent.com y api.osv.dev (la señal de paquetes marcados como malware), y `npm run sitio` copia la versión para publicar de `app/sitio/`
-con sus fuentes.
+con sus fuentes, los íconos, el manifest y las imágenes para compartir (`/compartir/`). También la
+copia como `404.html`, que Cloudflare muestra con código 404 cuando la dirección no existe.
 
 ## Qué tiene que cambiar en la página (lo hace la tarea del artefacto)
 

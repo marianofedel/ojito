@@ -523,6 +523,26 @@ function viewLegal(key) {
   </article></div>`, L.title);
 }
 
+/* ------------------------------------------------------------ Cómo funciona */
+function viewComo() {
+  const pasos = [['Pegás el enlace', 'Copiás la dirección del repo desde GitHub y la pegás en Ojito.'], ['Revisamos 9 cosas', 'El README, los archivos para bajar, el historial, la cuenta del autor y más.'], ['Te decimos qué hacer', 'Un resultado en palabras simples y los pasos a seguir.']];
+  const res = [['no', 'No conviene bajarlo', 'Encontramos señales graves. Mejor buscá otra opción.'], ['duda', 'Hay dudas, revisalo antes', 'Encontramos señales leves. Miralas antes de decidir.'], ['sin', 'No encontramos señales de riesgo', 'No vimos nada raro. Es una ayuda, no una garantía.'], ['oficial', 'Es el repo oficial', 'Solo para cuentas verificadas o repos revisados a mano, sin señales graves.']];
+  const que = [['article', 'README y sus enlaces'], ['folder_zip', 'Archivos de Releases'], ['folder', 'Lista de archivos del repo'], ['settings', 'Archivos de configuración'], ['history', 'Historial de cambios'], ['content_copy', 'Nombres parecidos a repos conocidos'], ['star', 'Ritmo de estrellas'], ['calendar_today', 'Fecha de creación del repo'], ['person', 'Antigüedad de la cuenta del autor']];
+  show(`<div class="wrap"><article class="doc como">
+    <h1>Cómo le echamos un ojito a un repo</h1>
+    <p class="lead">Ojito mira lo que cualquiera puede ver de un repo público de GitHub y busca señales de que pueda hacerte daño. No baja ni ejecuta nada.</p>
+    <h2>En tres pasos</h2>
+    <ol class="steps">${pasos.map(([b, x]) => `<li><div><b>${esc(b)}</b>${esc(x)}</div></li>`).join('')}</ol>
+    <h2>Los cuatro resultados</h2>
+    <ul class="res">${res.map(([k, b, x]) => `<li>${mark(k, '').svg.replace(' role="img" aria-label=""', ' aria-hidden="true"')}<div><h3>${esc(b)}</h3><p>${esc(x)}</p></div></li>`).join('')}</ul>
+    <h2>Qué revisamos</h2>
+    <ul class="que">${que.map(([i, x]) => `<li>${ms(i)}<span>${esc(x)}</span></li>`).join('')}</ul>
+    <div class="box">${ms('menu_book')}<div><h3>De dónde salen las señales</h3><p>Las señales salen de un catálogo fijo que armamos con ayuda de IA, a partir de casos publicados por equipos de seguridad e investigadores. Son las mismas para todos los repos: no cambian de un análisis a otro.</p></div></div>
+    <div class="box">${ms('do_not_disturb_on')}<div><h3>Lo que no hacemos</h3><p>No bajamos ni ejecutamos el código, no te pedimos que inicies sesión y no miramos repos privados.</p></div></div>
+    <div><button class="btn" type="button" data-home>Revisar un repo${ms('arrow_forward')}</button></div>
+  </article></div>`, 'Cómo funciona');
+}
+
 /* ------------------------------------------------------------ análisis */
 async function analyze(input) {
   const p = E.parseRepoUrl(input);
@@ -645,6 +665,7 @@ function route() {
   if (h === 'terminos' || h === 'privacidad') return viewLegal(h);
   if (h === 'si-ya-lo-ejecutaste') return viewRan();
   if (h === 'ya-analizados' || h.startsWith('ya-analizados?')) return viewAnalizados();
+  if (h === 'como-funciona') return viewComo();
   // Una dirección del sitio que no existe: en el sitio publicado, cualquier ruta que no sea la de inicio.
   if (h || (SERVER && !/^\/(index\.html)?$/.test(location.pathname))) return view404();
   const q = new URLSearchParams(location.search).get('repo');
@@ -687,7 +708,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.matches('[data-back]')) return;
   const h = a.getAttribute('href').slice(1);
-  if (['terminos', 'privacidad', 'si-ya-lo-ejecutaste'].includes(h) && !location.hash) lastView = app.innerHTML;
+  if (['terminos', 'privacidad', 'si-ya-lo-ejecutaste', 'como-funciona'].includes(h) && !location.hash) lastView = app.innerHTML;
   if (h.startsWith('ya-analizados')) lastView = null;
 }, true);
 function toast(msg) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
