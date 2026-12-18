@@ -1,8 +1,12 @@
 # Ojito · publicación en Cloudflare (borrador)
 
 Esta carpeta tiene lo que necesita Ojito del lado del servidor para publicarse en
-ojito.marianofedel.com.ar. **Nada está creado ni publicado todavía**: no se tocó tu
-cuenta de Cloudflare ni la de GitHub.
+ojito.marianofedel.com.ar. **Todavía no está publicado.** El 18 de diciembre creé la base D1 "ojito" en tu cuenta
+de Cloudflare, con sus tablas, y subí el código al repo privado marianofedel/ojito. Nada más
+se tocó en tus cuentas.
+
+> Todavía no es la versión final: `app/src/legal.txt` está detrás de la última Privacidad del
+> Doc (modo mixto), y el favicon, la 404 y las pantallas de error se están diseñando.
 
 ## Qué hay
 
@@ -11,7 +15,7 @@ cuenta de Cloudflare ni la de GitHub.
 | `wrangler.jsonc` | Configuración del Worker "ojito": sitio estático, base D1, subdominio, borrado diario, registros apagados. |
 | `migrations/0001_inicial.sql` | La base: resultados (sin datos de quién pide), pedidos de revisión y el estado del token. |
 | `src/worker.js` | El servidor. Usa el mismo motor del artefacto (`app/src/engine.js`) pero con el token de Ojito. |
-| `cliente/ojito-api.js` | Lo que usa la página para hablar con el servidor, en lugar de llamar a GitHub desde el navegador. |
+| `cliente/ojito-api.js` | Lo que usa la página para hablar con el servidor. |
 | `sitio/_headers` | Cabeceras de seguridad de las páginas. |
 | `tests/worker.test.mjs` | 12 pruebas con GitHub y la base simulados (`npm test`). |
 | `.dev.vars.ejemplo` | Variables para probar en tu compu. |
@@ -28,19 +32,22 @@ cuenta de Cloudflare ni la de GitHub.
 
 ## Qué falta de tu lado (en orden)
 
-1. Crear ojito@marianofedel.com.ar en Email Routing, con reenvío a tu Gmail.
+1. Crear ojito@marianofedel.com.ar en Email Routing, con reenvío a tu Gmail, igual que
+   uncover@ (hoy te llega a Gmail y respondés desde ahí con "Enviar como"). Resend ya tiene
+   marianofedel.com.ar verificado para enviar, por si Ojito tiene que mandar correos.
 2. Crear la cuenta de GitHub de Ojito con esa casilla.
 3. En esa cuenta, crear un token *fine-grained* de solo lectura de repos públicos, con vencimiento.
 4. En Cloudflare, crear un widget de Turnstile para ojito.marianofedel.com.ar. La clave pública va en
    `TURNSTILE_SITE_KEY` y la secreta como secreto.
 5. Desde esta carpeta, en tu compu (cada comando te pide entrar a Cloudflare la primera vez):
    - `npm install`
-   - `npx wrangler d1 create ojito` y pegar el id que te da en `wrangler.jsonc`
-   - `npx wrangler d1 migrations apply ojito --remote`
+   - La base ya está creada y con sus tablas; su id ya está en `wrangler.jsonc`. Si corrés
+     `npx wrangler d1 migrations list ojito --remote`, tiene que mostrar que no falta ninguna.
    - `npx wrangler secret put GITHUB_TOKEN` y `npx wrangler secret put TURNSTILE_SECRET`
      (los pegás en la terminal, nunca en un chat)
-6. Decidir si publica solo desde GitHub al mergear en main (como UN/COVER) o con
-   `npm run sitio && npx wrangler deploy` desde tu compu.
+6. Pasar el repo marianofedel/ojito a público en GitHub (Settings > General > Danger Zone >
+   Change visibility) y decidir si publica solo desde GitHub al mergear en main (como UN/COVER)
+   o con `npm run sitio && npx wrangler deploy` desde tu compu.
 7. Activar Web Analytics para el subdominio, si confirmás esa opción.
 
 ## Para probar en tu compu antes de publicar
@@ -53,6 +60,14 @@ npm run dev
 ```
 
 Abre Ojito en http://localhost:8787 con una base local. Sin token, GitHub da 60 consultas por hora.
+
+## Modo mixto (18 de diciembre)
+
+La página primero busca lo guardado, después revisa desde el navegador con las consultas de cada
+persona y solo si no alcanzan usa el servidor. Para eso la política de contenido (en
+`src/worker.js` y `sitio/_headers`) ya deja que el navegador hable con api.github.com y
+raw.githubusercontent.com, y `npm run sitio` copia la versión para publicar de `app/sitio/`
+con sus fuentes.
 
 ## Qué tiene que cambiar en la página (lo hace la tarea del artefacto)
 
