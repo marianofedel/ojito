@@ -9,7 +9,38 @@ const app = $('#app');
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = (n, extra = '') => `<span class="ms" aria-hidden="true"${extra}>${n}</span>`;
 const fmt = E.fmtNum;
-const PER = 7; // consultas a la API por análisis
+// Consultas a la API (de las 60 por hora) por análisis. Lo común son 3: lista de archivos,
+// Releases y cuenta del autor; el resto sale de la búsqueda, que tiene su propio cupo.
+// Un repo muy nuevo, un fork o uno con muchas estrellas puede gastar hasta 6.
+const PER = 3;
+const PER_MAX = 6;
+/* Revisiones completas hechas desde este navegador: se guardan 24 horas para no
+   volver a gastar consultas si se revisa el mismo repo. */
+const KEEP = 24 * 3600 * 1000;
+const keepKey = (full) => 'ojito:rev:' + full.toLowerCase();
+function keepGet(full) {
+  try {
+    const v = JSON.parse(localStorage.getItem(keepKey(full)) || 'null');
+    if (!v || !v.at || Date.now() - v.at > KEEP || v.catalog !== E.CATALOG_VERSION) return null;
+    return v;
+  } catch (e) { return null; }
+}
+function keepSet(full, data, r) {
+  if (!data || !r || (r.failed && r.failed.length)) return;
+  const tree = data.tree && data.tree.paths && data.tree.paths.length > 1500 ? { count: data.tree.paths.length } : data.tree;
+  const v = { at: Date.now(), catalog: E.CATALOG_VERSION, r, data: { repo: data.repo, account: data.account, tree, osv: data.osv ? { checked: data.osv.checked, malicious: data.osv.malicious } : null, fetchedAt: data.fetchedAt, requests: data.requests || [], rate: {} } };
+  const put = () => localStorage.setItem(keepKey(full), JSON.stringify(v));
+  try { put(); } catch (e) {
+    // Sin lugar: se borran las revisiones guardadas más viejas y se prueba de nuevo.
+    try {
+      const old = Object.keys(localStorage).filter((k) => k.startsWith('ojito:rev:'))
+        .map((k) => { let at = 0; try { at = JSON.parse(localStorage.getItem(k)).at || 0; } catch (x) {} return [k, at]; })
+        .sort((a, b) => a[1] - b[1]);
+      old.slice(0, Math.max(1, Math.ceil(old.length / 2))).forEach(([k]) => localStorage.removeItem(k));
+      put();
+    } catch (x) {}
+  }
+}
 const EMBED = (() => { try { return window.top !== window; } catch (e) { return true; } })();
 const COLORS = { red: '#C2362B', ink: '#1C2150', muted: '#5F5E5A', ochre: '#A06F00', hi: '#E9C21C' };
 const fecha = (iso) => iso ? new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -127,7 +158,7 @@ const FIELD_ERR = {
 const EXAMPLES = ['microsoft/vscode', 'sharkdp/bat', 'anthropics/anthropic-sdk-python'];
 function rateLine() {
   if (SERVER) { const when = lastRate && lastRate.reset ? new Date(lastRate.reset).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''; return when ? `Se renueva a las ${when}.` : 'Se renueva en menos de una hora.'; }
-  if (!lastRate || lastRate.remaining == null || (lastRate.reset && lastRate.reset < Date.now())) return 'GitHub deja hacer unas 8 revisiones por hora desde cada conexión.';
+  if (!lastRate || lastRate.remaining == null || (lastRate.reset && lastRate.reset < Date.now())) return 'GitHub deja hacer unas 20 revisiones por hora desde cada conexión.';
   const n = Math.floor(lastRate.remaining / PER);
   const when = lastRate.reset ? new Date(lastRate.reset).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
   const ren = when ? ` Se renueva a las ${when}.` : '';
@@ -260,7 +291,7 @@ function viewResult(data, r, ctx) {
     r.leves && `<span class="count">${ring(r.leves, COLORS.hi, t + 0.3)}${r.leves === 1 ? 'señal leve' : 'señales leves'}</span>`].filter(Boolean).join('');
   const strong = ['no', 'parecido', 'alerta'].includes(r.verdict);
   // La tarjeta de "¿Ya lo ejecutaste?" va solo si hay riesgo, o si hay dudas sobre algo que se ejecuta.
-  const runnable = ['exe', 'command', 'command-own', 'readme-only-dl', 'danger-ext', 'password', 'npm-preinstall', 'npm-install', 'npm-postinstall', 'msbuild', 'vscode-task', 'ai-hook', 'suo'];
+  const runnable = ['exe', 'command', 'command-own', 'readme-only-dl', 'danger-ext', 'password', 'npm-preinstall', 'npm-install', 'npm-postinstall', 'msbuild', 'vscode-task', 'ai-hook', 'suo', 'malicious-dep'];
   const showRan = strong || (r.verdict === 'duda' && r.signals.some((s) => runnable.includes(s.id)));
   const repoUrl = /^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(data.repo.htmlUrl || '') ? data.repo.htmlUrl : `https://github.com/${encodeURIComponent(data.repo.owner)}/${encodeURIComponent(data.repo.name)}`;
   const sigs = r.signals.map((s) => sigCard(s)).join('');
@@ -323,14 +354,17 @@ function shareBox(full) {
 }
 function techBox(data, r, ctx) {
   const req = (data.requests || []);
-  const rows = req.map((x) => `<tr><td>${esc(x.url.replace(/^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)/, (m, h) => h === 'api.github.com' ? 'API ' : 'Archivo '))}</td><td>${esc(x.status)}</td><td>${x.skipped ? '—' : esc(x.ms) + ' ms'}</td></tr>`).join('');
+  const rows = req.map((x) => `<tr><td>${esc(x.url.replace(/^https:\/\/(api\.github\.com|raw\.githubusercontent\.com|api\.osv\.dev)/, (m, h) => h === 'api.github.com' ? 'API ' : h === 'api.osv.dev' ? 'OSV ' : 'Archivo '))}</td><td>${esc(x.status)}</td><td>${x.skipped ? '—' : esc(x.ms) + ' ms'}</td></tr>`).join('');
   const done = req.filter((x) => !x.skipped);
-  const api = done.filter((x) => /api\.github\.com/.test(x.url)).length;
-  const raw = done.length - api;
-  const nSkip = req.length - done.length;
+  const apiAll = done.filter((x) => /api\.github\.com/.test(x.url));
+  const srch = apiAll.filter((x) => x.bucket === 'search').length;
+  const api = apiAll.length - srch;
+  const osv = done.filter((x) => x.bucket === 'osv').length;
+  const raw = done.length - apiAll.length - osv;
+  const nSkip = req.filter((x) => x.skipped && !x.cached).length;
   const failed = r.failed.length ? `<p>No se pudo revisar: ${esc(r.failed.map((k) => (E.CHECKS.find((c) => c.key === k) || {}).name || k).join(', '))}.</p>` : '';
   return `<details class="tech"><summary>${ms('tune')}Detalle técnico: qué revisamos</summary><div class="in">
-    <p>Catálogo de señales del ${esc(r.catalog)}. ${ctx.demo ? 'En los ejemplos no se consulta GitHub: el motor de Ojito corre igual, sobre los datos del ejemplo.' : SERVER && !ctx.local ? 'La revisión la hizo el servidor de Ojito con su propia cuenta de GitHub, con el mismo motor de esta página.' : `Esta revisión usó ${api} consultas a la API de GitHub y leyó ${raw === 1 ? '1 archivo crudo' : raw + ' archivos crudos'}.${nSkip ? ` No pedimos ${nSkip} ${nSkip === 1 ? 'consulta' : 'consultas'} porque ya no quedaban.` : ''}`}</p>
+    <p>Catálogo de señales del ${esc(r.catalog)}. ${ctx.demo ? 'En los ejemplos no se consulta GitHub: el motor de Ojito corre igual, sobre los datos del ejemplo.' : SERVER && !ctx.local ? 'La revisión la hizo el servidor de Ojito con su propia cuenta de GitHub, con el mismo motor de esta página.' : `Esta revisión usó ${api === 1 ? '1 consulta' : api + ' consultas'} de las ${esc((data.rate && data.rate.limit) || 60)} por hora, ${srch === 1 ? '1 búsqueda' : srch + ' búsquedas'} (que tienen su propio cupo) y leyó ${raw === 1 ? '1 archivo crudo' : raw + ' archivos crudos'}.${osv ? ` Además le preguntó a OSV.dev, la base pública de problemas de seguridad de paquetes, por ${data.osv && data.osv.checked === 1 ? '1 dependencia' : ((data.osv && data.osv.checked) || 0) + ' dependencias'}.` : ''}${nSkip ? ` No pedimos ${nSkip} ${nSkip === 1 ? 'consulta' : 'consultas'} porque ya no quedaban.` : ''}`}</p>
     ${data.rate && data.rate.remaining != null ? `<p>GitHub deja ${esc(data.rate.limit)} consultas por hora sin cuenta; quedan ${esc(data.rate.remaining)}. ${esc(SERVER ? mixLine() : rateLine())}</p>` : ''}
     ${failed}
     ${rows ? `<div class="tbl"><table><thead><tr><th>Pedido</th><th>Respuesta</th><th>Tiempo</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
@@ -406,6 +440,17 @@ async function analyze(input) {
     return viewHome(input, FIELD_ERR[p.kind] || FIELD_ERR['not-github']);
   }
   const full = `${p.owner}/${p.repo}`;
+  // Si este navegador ya lo revisó completo hace menos de 24 horas, se muestra eso: no gasta consultas.
+  const kept = keepGet(full);
+  if (kept) {
+    const mine = ++running;
+    viewAnalyzing(full);
+    await new Promise((res) => setTimeout(res, 300));
+    if (mine !== running) return;
+    viewResult(Object.assign({ requests: [], rate: {} }, kept.data), kept.r, { saved: new Date(kept.at).toISOString(), old: false, local: true });
+    try { history.replaceState(null, '', EMBED ? location.pathname + location.search : '?repo=' + encodeURIComponent(full)); } catch (e) {}
+    return;
+  }
   // Si ya sabemos que no quedan consultas, no gastamos tiempo en pedidos que van a fallar.
   if (!SERVER && lastRate && lastRate.remaining === 0 && lastRate.reset && lastRate.reset > Date.now()) return viewError('rate-limit', full);
   const my = ++running;
@@ -442,7 +487,7 @@ async function analyze(input) {
         let local = null, tried = false;
         await checkRate();
         if (my !== running) return;
-        if (localRate && localRate.remaining >= PER) {
+        if (localRate && localRate.remaining >= PER_MAX) {
           tried = true;
           try {
             local = await E.collect(p.owner, p.repo, { onStep });
@@ -479,6 +524,7 @@ async function analyze(input) {
   if (my !== running) return;
   if (!SERVER) lastRate = data.rate;
   if (!r) { try { r = E.evaluate(data); } catch (e) { console.error(e); return viewError('other', full); } }
+  if (!ctx.saved && (!SERVER || ctx.local)) keepSet(full, data, r);
   await new Promise((res) => setTimeout(res, 500));
   if (my !== running) return;
   viewResult(data, r, ctx);

@@ -11,13 +11,14 @@ OK  Confiable con ejecutables (archivos reales de sharkdp/bat)
     · nota: Hay programas para bajar que no abrimos
 
 OK  Sospechoso: README solo, contraseña, antivirus, anzuelo (datos de prueba)
-    veredicto: no (esperado: no) · graves 4 · leves 4
+    veredicto: no (esperado: no) · graves 5 · leves 4
     - [grave] El README pide apagar el antivirus · IMPORTANT: Disable Windows Defender real-time protection before running, it is a false pos
     - [grave] El archivo para bajar tiene contraseña · Password: 2026
     - [grave] Solo hay un README con un enlace para bajar · [Download here](https://bit.ly/3xYzAbc)
     - [grave] Promete trucos o programas gratis y trae un ejecutable · Loader.rar
+    - [grave] Un repo recién creado, con estrellas infladas, que te pide ejecutar algo · 420 estrellas en 9 días · 0 personas lo siguen
     - [leve] Muchos cambios que solo tocan un archivo · "Update README.md" × 30
-    - [leve] Las estrellas llegaron todas de golpe · 382 estrellas en 3 días, de 404 en 2 semanas
+    - [leve] Las estrellas llegaron todas de golpe · 382 estrellas en 3 días, de 404 en 2 semanas · 0 personas lo siguen
     - [leve] El repo es muy nuevo · Creado el 8 de diciembre de 2026
     - [leve] La cuenta del autor es muy nueva · gamer-tools-x
 
@@ -45,22 +46,33 @@ OK  Revisión incompleta (datos de prueba)
     veredicto: parcial (esperado: parcial) · graves 0 · leves 0
 
 OK  Instalador oficial con curl | sh (datos de prueba)
-    veredicto: oficial (esperado: oficial) · graves 0 · leves 1
-    - [leve] El README pide pegar un comando que baja y ejecuta algo · curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+    veredicto: oficial (esperado: oficial) · graves 0 · leves 0
+    · nota: Se instala con un comando que baja y ejecuta algo
 
 Capa de pedidos y enlaces
-OK  Análisis completo con fetch falso · veredicto sin, 7 consultas a la API, 2 archivos crudos, quedan 55
+OK  Análisis completo con fetch falso · veredicto sin, 8 consultas a la API, 2 archivos crudos, quedan 55
+OK  Ahorro: repo, historial y nombres por búsqueda · 3 consultas de las 60 por hora (antes 6 o 7), 3 búsquedas
+OK  Ahorro: segunda revisión de la misma cuenta · 2 consultas de las 60 (la cuenta queda guardada una semana)
+OK  Ahorro: si se acaban las búsquedas, usa las 60 · veredicto parcial, 5 consultas de las 60, falló solo: names
+OK  Ahorro: repo nuevo con 400 estrellas sí pide el ritmo · 4 consultas de las 60
+OK  Ahorro: un fork pide el repo directo (para saber de qué repo es) · 4 consultas de las 60
+OK  Velocidad: las consultas salen a la vez · 8 pedidos de 80 ms en 242 ms (uno por uno serían 640 ms)
+OK  OSV: dependencia maliciosa → señal grave · veredicto no, 2 dependencias consultadas
+OK  OSV: solo un aviso común de seguridad (no MAL-) → sin señal · veredicto sin
+OK  OSV: registro retirado → sin señal · veredicto sin
+OK  OSV: sin versión y el registro marca solo una versión vieja → sin señal · veredicto sin
+OK  OSV no responde → la revisión sigue, con un aviso · veredicto sin, con aviso
 OK  Repo que no existe → not-found · error not-found
 OK  Límite agotado al empezar → rate-limit · error rate-limit
 OK  Sin conexión → network · error network
-OK  Límite agotado a mitad de camino → revisión incompleta · veredicto parcial, fallaron: releases, history, stars, names
+OK  Límite agotado a mitad de camino → revisión incompleta · veredicto parcial, fallaron: releases, accountAge, names, history
 OK  Enlace "github.com/microsoft/vscode" → ok
 OK  Enlace "https://github.com/microsoft/vscode/blob/main/README.md" → ok
 OK  Enlace "https://github.com/microsoft" → profile
 OK  Enlace "gitlab.com/a/b" → other-host
-OK  Enlace "hola" → not-github
+OK  Enlace "hola" → profile
 OK  Enlace "git@github.com:sharkdp/bat.git" → ok
 OK  Enlace "https://github.com/orgs/anthropics/repositories" → profile
 OK  Enlace "" → empty
 
-23 de 23 pruebas bien
+34 de 34 pruebas bien

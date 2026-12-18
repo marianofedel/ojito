@@ -16,7 +16,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const CATALOG_VERSION = '2026-12-17b';
+  const CATALOG_VERSION = '2026-12-18';
+  const ENGINE_VERSION = '2026-12-18b'; // consultas a la vez y paquetes maliciosos de OSV
   const API = 'https://api.github.com';
   const RAW = 'https://raw.githubusercontent.com';
   const DAY = 86400000;
@@ -141,139 +142,312 @@
     /(^|\/)\.mcp\.json$/i,
   ];
 
+  // Memoria chica del navegador (localStorage) para datos que casi no cambian,
+  // como la fecha de creación de una cuenta. En Node o en el servidor no hay.
+  function defaultCache() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const k = '__ojito_t'; localStorage.setItem(k, '1'); localStorage.removeItem(k);
+      return {
+        get(key) { try { const v = JSON.parse(localStorage.getItem('ojito:' + key) || 'null'); return v && v.exp > Date.now() ? v.val : null; } catch (e) { return null; } },
+        set(key, val, ttl) { try { localStorage.setItem('ojito:' + key, JSON.stringify({ exp: Date.now() + ttl, val })); } catch (e) {} },
+      };
+    } catch (e) { return null; }
+  }
+
+  // Corre fn sobre cada elemento, de a n por vez, y devuelve los resultados en el mismo orden.
+  async function pool(items, n, fn) {
+    const out = new Array(items.length); let i = 0;
+    const worker = async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } };
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+    return out;
+  }
+
+  // ------------------------------------------------------------ OSV
+  // OSV.dev es una base abierta y gratuita de problemas conocidos en paquetes. Incluye la
+  // lista de paquetes maliciosos de la OpenSSF (sus registros empiezan con "MAL-").
+  // Ojito le pregunta por las dependencias de npm de los package.json que ya leyó.
+  // No pide clave ni gasta consultas de GitHub. Si no responde, la revisión sigue igual.
+  const OSV = 'https://api.osv.dev';
+  const DEP_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
+
+  // Saca nombre y versión de cada dependencia. Si el pedido es un rango ("^1.2.3"),
+  // se usa la versión de base, que es una de las que puede instalarse.
+  function npmDeps(configs) {
+    const deps = []; const seen = new Set();
+    for (const c of configs || []) {
+      if (!/(^|\/)package\.json$/i.test(c.path)) continue;
+      let pkg = null; try { pkg = JSON.parse(c.text); } catch (e) { continue; }
+      for (const f of DEP_FIELDS) {
+        const o = pkg && pkg[f]; if (!o || typeof o !== 'object') continue;
+        for (let [name, spec] of Object.entries(o)) {
+          if (typeof spec !== 'string') continue;
+          const alias = /^npm:(@?[^@\s]+)@?(.*)$/.exec(spec.trim());
+          if (alias) { name = alias[1]; spec = alias[2] || '*'; }
+          if (!/^(@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/i.test(name)) continue;
+          if (/^(git|github:|https?:|file:|link:|workspace:|portal:|\.|\/)/i.test(spec.trim())) continue;
+          const m = /(\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?)/i.exec(spec);
+          const version = m ? m[1] : null;
+          const key = name + '@' + (version || '');
+          if (seen.has(key)) continue; seen.add(key);
+          deps.push({ name, spec, version, file: c.path });
+          if (deps.length >= 400) return deps;
+        }
+      }
+    }
+    return deps;
+  }
+
+  // Un registro sin versión puntual cuenta solo si marca todas las versiones del paquete.
+  function wholePackage(vuln, name) {
+    return (vuln.affected || []).some((a) => a.package && lower(a.package.name) === lower(name) &&
+      (a.ranges || []).some((r) => {
+        const ev = r.events || [];
+        return ev.some((e) => e.introduced === '0') && !ev.some((e) => e.fixed || e.last_affected || e.limit);
+      }));
+  }
+
+  async function checkOsv(configs, opts) {
+    if (opts.osv === false) return null;
+    const deps = npmDeps(configs);
+    if (!deps.length) return { checked: 0, malicious: [] };
+    const f = opts.fetch || ((...a) => fetch(...a));
+    const requests = [];
+    const call = async (url, init) => {
+      const t0 = Date.now();
+      try {
+        const res = await f(url, init);
+        requests.push({ url, status: res.status, ms: Date.now() - t0, bucket: 'osv' });
+        return res.ok ? await res.json() : null;
+      } catch (e) {
+        requests.push({ url, status: 'sin respuesta', ms: Date.now() - t0, bucket: 'osv' });
+        return null;
+      }
+    };
+    const body = { queries: deps.map((d) => d.version ? { package: { name: d.name, ecosystem: 'npm' }, version: d.version } : { package: { name: d.name, ecosystem: 'npm' } }) };
+    const j = await call(OSV + '/v1/querybatch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!j || !Array.isArray(j.results)) return { checked: deps.length, malicious: [], error: true, requests };
+    const hits = [];
+    deps.forEach((d, i) => {
+      const ids = ((j.results[i] && j.results[i].vulns) || []).map((v) => v.id).filter((id) => /^MAL-/.test(id));
+      if (ids.length) hits.push(Object.assign({ ids }, d));
+    });
+    // Se lee el registro de cada uno (hasta 5, para no tardar): si OSV lo retiró, no cuenta.
+    // Sin versión, la base devuelve todo lo que alguna vez tuvo el paquete, así que además
+    // tiene que marcar el paquete entero.
+    const top = hits.slice(0, 5);
+    await Promise.all(top.map(async (h) => {
+      const v = await call(OSV + '/v1/vulns/' + encodeURIComponent(h.ids[0]));
+      if (v && v.withdrawn) h.ok = false;
+      else if (h.version) h.ok = true;
+      else h.ok = !!(v && wholePackage(v, h.name));
+    }));
+    const malicious = top.filter((h) => h.ok).map(({ name, spec, version, file, ids }) => ({ name, spec, version, file, id: ids[0] }));
+    return { checked: deps.length, malicious, requests };
+  }
+
+  function repoFrom(r, viaSearch) {
+    return {
+      owner: r.owner.login, name: r.name, fullName: r.full_name, description: r.description || '',
+      homepage: r.homepage || '', topics: r.topics || [], stars: r.stargazers_count, forks: r.forks_count,
+      // La búsqueda no trae cuánta gente sigue el repo ni de qué repo es fork.
+      watchers: viaSearch ? null : r.subscribers_count, createdAt: r.created_at, pushedAt: r.pushed_at, defaultBranch: r.default_branch,
+      fork: r.fork, parent: r.parent ? { fullName: r.parent.full_name, stars: r.parent.stargazers_count } : null,
+      archived: r.archived, size: r.size, htmlUrl: r.html_url, license: r.license ? r.license.spdx_id : null,
+      ownerType: r.owner.type,
+    };
+  }
+
   async function collect(owner, repo, opts = {}) {
     const client = makeClient(opts);
+    // Sin token, GitHub da 60 consultas por hora y aparte 10 búsquedas por minuto.
+    // Lo que se puede pedir por búsqueda, se pide por ahí para cuidar las 60.
+    const thrifty = opts.thrifty != null ? !!opts.thrifty : !opts.token;
+    const cache = opts.cache !== undefined ? opts.cache : defaultCache();
+    const searchOk = () => client.rate.searchRemaining == null || client.rate.searchRemaining > 0;
+    async function search(path) {
+      if (!searchOk()) return null;
+      try { return await client.api(path, { bucket: 'search' }); } catch (e) { if (e.kind === 'network') throw e; return null; }
+    }
     const step = opts.onStep || (() => {});
     const data = { owner, repo, fetchedAt: new Date().toISOString(), failed: {}, catalog: CATALOG_VERSION };
     const fail = (key, why) => { data.failed[key] = why; step(key, 'fail'); };
     const out = () => client.rate.remaining === 0 && (!client.rate.reset || client.rate.reset > Date.now());
     const skip = (key, path) => { client.log.push({ url: API + path, status: 'no se pidió', ms: 0, skipped: true }); fail(key, 'rate-limit'); };
 
-    // 1. El repo. Si no existe, se corta acá.
-    const r = await client.api(`/repos/${owner}/${repo}`);
-    data.repo = {
-      owner: r.owner.login, name: r.name, fullName: r.full_name, description: r.description || '',
-      homepage: r.homepage || '', topics: r.topics || [], stars: r.stargazers_count, forks: r.forks_count,
-      watchers: r.subscribers_count, createdAt: r.created_at, pushedAt: r.pushed_at, defaultBranch: r.default_branch,
-      fork: r.fork, parent: r.parent ? { fullName: r.parent.full_name, stars: r.parent.stargazers_count } : null,
-      archived: r.archived, size: r.size, htmlUrl: r.html_url, license: r.license ? r.license.spdx_id : null,
-      ownerType: r.owner.type,
-    };
+    // 1. El repo. Primero por búsqueda (no gasta de las 60). Si no aparece, es un fork
+    //    (hace falta saber de qué repo) o tiene muchas estrellas (hace falta saber cuántos
+    //    lo siguen), se pide el repo directo. Si no existe, se corta acá.
+    let r = null, viaSearch = false;
+    if (thrifty) {
+      const s = await search(`/search/repositories?q=${encodeURIComponent(`repo:${owner}/${repo} fork:true`)}&per_page=1`);
+      const hit = s && (s.items || []).find((x) => lower(x.full_name) === lower(`${owner}/${repo}`));
+      if (hit && !hit.fork && hit.stargazers_count < 1000 && hit.default_branch) { r = hit; viaSearch = true; }
+    }
+    if (!r) r = await client.api(`/repos/${owner}/${repo}`);
+    data.repo = repoFrom(r, viaSearch);
     step('meta', 'ok', data.repo); step('repoAge', 'ok');
     const ref = data.repo.defaultBranch;
     const O = data.repo.owner, R = data.repo.name;
 
-    // 2. La lista de archivos.
-    step('files', 'now');
-    if (out()) { data.tree = null; skip('files', `/repos/${O}/${R}/git/trees/${encodeURIComponent(ref)}?recursive=1`); }
-    else try {
-      const t = await client.api(`/repos/${O}/${R}/git/trees/${encodeURIComponent(ref)}?recursive=1`, { optional: true });
-      if (!t) data.tree = { paths: [], truncated: false, empty: true };
-      else data.tree = { paths: t.tree.filter((x) => x.type === 'blob').map((x) => x.path), truncated: !!t.truncated };
-      step('files', 'ok');
-    } catch (e) {
-      data.tree = null; fail('files', e.kind);
-    }
+    // Desde acá las consultas no dependen unas de otras, así que salen todas a la vez:
+    // la revisión tarda lo que tarda la más lenta, no la suma de todas.
+    // Solo el README, la configuración y OSV esperan la lista de archivos.
+    const treePath = `/repos/${O}/${R}/git/trees/${encodeURIComponent(ref)}?recursive=1`;
 
-    // 3. El README y los archivos de configuración, desde raw (no gasta del límite).
-    step('readme', 'now');
-    const paths = data.tree ? data.tree.paths : [];
-    const readmePath = paths.filter((p) => /^readme(\.[a-z]+)?$/i.test(p)).sort((a, b) => a.length - b.length)[0]
-      || paths.find((p) => /^(docs|\.github)\/readme(\.[a-z]+)?$/i.test(p));
-    if (readmePath) {
-      const text = await client.raw(O, R, ref, readmePath);
-      if (text === null) { data.readme = null; fail('readme', 'raw'); }
-      else { data.readme = { path: readmePath, text }; step('readme', 'ok'); }
-    } else if (data.tree) {
-      data.readme = { missing: true }; step('readme', 'ok');
-    } else {
-      // Sin la lista de archivos, igual probamos el README de siempre: raw no gasta del límite.
-      const text = await client.raw(O, R, ref, 'README.md');
-      if (text !== null) { data.readme = { path: 'README.md', text }; step('readme', 'ok'); }
-      else { data.readme = null; fail('readme', 'no-tree'); }
-    }
-
-    step('config', 'now');
-    if (data.tree) {
-      const cfg = paths.filter((p) => CONFIG_PATTERNS.some((rx) => rx.test(p)) && !/node_modules\//.test(p))
-        .sort((a, b) => a.split('/').length - b.split('/').length).slice(0, 12);
-      data.configs = [];
-      for (const p of cfg) {
-        const text = await client.raw(O, R, ref, p);
-        if (text !== null) data.configs.push({ path: p, text });
+    // 2. La lista de archivos, y lo que se lee a partir de ella.
+    const filesPart = (async () => {
+      step('files', 'now');
+      if (out()) { data.tree = null; skip('files', treePath); }
+      else try {
+        const t = await client.api(treePath, { optional: true });
+        if (!t) data.tree = { paths: [], truncated: false, empty: true };
+        else data.tree = { paths: t.tree.filter((x) => x.type === 'blob').map((x) => x.path), truncated: !!t.truncated };
+        step('files', 'ok');
+      } catch (e) {
+        data.tree = null; fail('files', e.kind);
       }
-      data.configsSkipped = Math.max(0, paths.filter((p) => CONFIG_PATTERNS.some((rx) => rx.test(p))).length - cfg.length);
-      step('config', 'ok');
-    } else { data.configs = null; fail('config', 'no-tree'); }
+
+      // 3. El README y los archivos de configuración, desde raw (no gasta del límite).
+      step('readme', 'now'); step('config', 'now');
+      const paths = data.tree ? data.tree.paths : [];
+      const readmePart = (async () => {
+        const readmePath = paths.filter((p) => /^readme(\.[a-z]+)?$/i.test(p)).sort((a, b) => a.length - b.length)[0]
+          || paths.find((p) => /^(docs|\.github)\/readme(\.[a-z]+)?$/i.test(p));
+        if (readmePath) {
+          const text = await client.raw(O, R, ref, readmePath);
+          if (text === null) { data.readme = null; fail('readme', 'raw'); }
+          else { data.readme = { path: readmePath, text }; step('readme', 'ok'); }
+        } else if (data.tree) {
+          data.readme = { missing: true }; step('readme', 'ok');
+        } else {
+          // Sin la lista de archivos, igual probamos el README de siempre: raw no gasta del límite.
+          const text = await client.raw(O, R, ref, 'README.md');
+          if (text !== null) { data.readme = { path: 'README.md', text }; step('readme', 'ok'); }
+          else { data.readme = null; fail('readme', 'no-tree'); }
+        }
+      })();
+      const configPart = (async () => {
+        if (!data.tree) { data.configs = null; data.osv = null; fail('config', 'no-tree'); return; }
+        const cfg = paths.filter((p) => CONFIG_PATTERNS.some((rx) => rx.test(p)) && !/node_modules\//.test(p))
+          .sort((a, b) => a.split('/').length - b.split('/').length).slice(0, 12);
+        // De a 4 por vez, para no cargar a raw con muchos pedidos juntos.
+        const texts = await pool(cfg, 4, (p) => client.raw(O, R, ref, p));
+        data.configs = cfg.map((p, i) => ({ path: p, text: texts[i] })).filter((c) => c.text !== null);
+        data.configsSkipped = Math.max(0, paths.filter((p) => CONFIG_PATTERNS.some((rx) => rx.test(p))).length - cfg.length);
+        // 3b. Dependencias ya marcadas como maliciosas, en la base abierta OSV.
+        data.osv = await checkOsv(data.configs, opts);
+        if (data.osv && data.osv.requests) { client.log.push(...data.osv.requests); delete data.osv.requests; }
+        step('config', 'ok');
+      })();
+      await Promise.all([readmePart, configPart]);
+    })();
 
     // Si GitHub ya no deja más consultas, no se gastan pedidos que van a fallar.
-    // El orden va de lo que más dice del repo a lo que menos.
     // 4. Releases.
-    step('releases', 'now');
-    if (out()) { data.releases = null; skip('releases', `/repos/${O}/${R}/releases?per_page=10`); }
-    else try {
-      const rel = await client.api(`/repos/${O}/${R}/releases?per_page=10`);
-      data.releases = rel.map((x) => ({
-        tag: x.tag_name, name: x.name || '', body: (x.body || '').slice(0, 20000), publishedAt: x.published_at,
-        assets: (x.assets || []).map((a) => ({ name: a.name, size: a.size, downloads: a.download_count })),
-      }));
-      step('releases', 'ok');
-    } catch (e) {
-      data.releases = null; fail('releases', e.kind);
-    }
+    const releasesPart = (async () => {
+      step('releases', 'now');
+      if (out()) { data.releases = null; skip('releases', `/repos/${O}/${R}/releases?per_page=10`); return; }
+      try {
+        const rel = await client.api(`/repos/${O}/${R}/releases?per_page=10`);
+        data.releases = rel.map((x) => ({
+          tag: x.tag_name, name: x.name || '', body: (x.body || '').slice(0, 20000), publishedAt: x.published_at,
+          assets: (x.assets || []).map((a) => ({ name: a.name, size: a.size, downloads: a.download_count })),
+        }));
+        step('releases', 'ok');
+      } catch (e) {
+        data.releases = null; fail('releases', e.kind);
+      }
+    })();
 
     // 5. La cuenta del autor (y si la organización está verificada).
-    step('accountAge', 'now');
-    if (out()) { data.account = null; skip('accountAge', data.repo.ownerType === 'Organization' ? `/orgs/${O}` : `/users/${O}`); }
-    else try {
+    // La fecha de creación de una cuenta no cambia: se guarda una semana en el navegador.
+    const accountPart = (async () => {
+      step('accountAge', 'now');
+      const accKey = 'cuenta:' + lower(O);
       const isOrg = data.repo.ownerType === 'Organization';
-      const a = await client.api(isOrg ? `/orgs/${O}` : `/users/${O}`);
-      data.account = { login: a.login, type: isOrg ? 'Organization' : 'User', createdAt: a.created_at, verified: !!a.is_verified, publicRepos: a.public_repos };
-      step('accountAge', 'ok');
-    } catch (e) {
-      data.account = null; fail('accountAge', e.kind);
-    }
+      const accPath = isOrg ? `/orgs/${O}` : `/users/${O}`;
+      const cachedAcc = cache && cache.get(accKey);
+      if (cachedAcc) { data.account = cachedAcc; client.log.push({ url: API + accPath, status: 'guardado', ms: 0, skipped: true, cached: true }); step('accountAge', 'ok'); return; }
+      if (out()) { data.account = null; skip('accountAge', accPath); return; }
+      try {
+        const a = await client.api(accPath);
+        data.account = { login: a.login, type: isOrg ? 'Organization' : 'User', createdAt: a.created_at, verified: !!a.is_verified, publicRepos: a.public_repos };
+        if (cache) cache.set(accKey, data.account, 7 * DAY);
+        step('accountAge', 'ok');
+      } catch (e) {
+        data.account = null; fail('accountAge', e.kind);
+      }
+    })();
 
     // 6. Ritmo de estrellas (endpoint nuevo de GitHub, septiembre de 2026).
-    step('stars', 'now');
-    if (out()) { data.starHistory = null; skip('stars', `/repos/${O}/${R}/stargazers/history?per_page=30`); }
-    else try {
-      let h;
+    const starsPart = (async () => {
+      step('stars', 'now');
+      // La señal de estrellas de golpe solo puede aparecer con 50 estrellas o más en un repo
+      // de menos de 180 días. Si no es el caso, no se gasta la consulta (el ritmo general
+      // de estrellas se calcula igual con el total y la fecha de creación).
+      const repoAgeDays = data.repo.createdAt ? (Date.now() - Date.parse(data.repo.createdAt)) / DAY : 0;
+      if (thrifty && (data.repo.stars < 50 || repoAgeDays >= 180)) { data.starHistory = null; data.starsSkipped = true; step('stars', 'ok'); return; }
+      if (out()) { data.starHistory = null; skip('stars', `/repos/${O}/${R}/stargazers/history?per_page=30`); return; }
       try {
-        h = await client.api(`/repos/${O}/${R}/stargazers/history?per_page=30`, { headers: { 'X-GitHub-Api-Version': '2026-03-10' } });
+        let h;
+        try {
+          h = await client.api(`/repos/${O}/${R}/stargazers/history?per_page=30`, { headers: { 'X-GitHub-Api-Version': '2026-03-10' } });
+        } catch (e) {
+          if (e.kind === 'rate-limit' || e.kind === 'not-found') throw e;
+          h = await client.api(`/repos/${O}/${R}/stargazers/history?per_page=30`);
+        }
+        data.starHistory = Array.isArray(h) ? h.map((w) => ({ week: w.week, total: w.total, days: w.days || [] })) : null;
+        if (!data.starHistory) fail('stars', 'formato'); else step('stars', 'ok');
       } catch (e) {
-        if (e.kind === 'rate-limit' || e.kind === 'not-found') throw e;
-        h = await client.api(`/repos/${O}/${R}/stargazers/history?per_page=30`);
+        data.starHistory = null; fail('stars', e.kind);
       }
-      data.starHistory = Array.isArray(h) ? h.map((w) => ({ week: w.week, total: w.total, days: w.days || [] })) : null;
-      if (!data.starHistory) fail('stars', 'formato'); else step('stars', 'ok');
-    } catch (e) {
-      if (e.kind === 'rate-limit' && !data.starHistory) { data.starHistory = null; fail('stars', 'rate-limit'); }
-      else { data.starHistory = null; fail('stars', e.kind); }
-    }
+    })();
 
     // 7. Historial de cambios.
-    step('history', 'now');
-    if (out()) { data.commits = null; skip('history', `/repos/${O}/${R}/commits?per_page=30`); }
-    else try {
-      const c = await client.api(`/repos/${O}/${R}/commits?per_page=30`, { optional: true });
-      data.commits = (c || []).map((x) => ({ message: (x.commit.message || '').split('\n')[0].slice(0, 200), date: x.commit.author && x.commit.author.date, author: x.author ? x.author.login : (x.commit.author && x.commit.author.name) }));
-      step('history', 'ok');
-    } catch (e) {
-      data.commits = null; fail('history', e.kind);
-    }
+    const historyPart = (async () => {
+      step('history', 'now');
+      const mapCommits = (list) => (list || []).map((x) => ({ message: (x.commit.message || '').split('\n')[0].slice(0, 200), date: x.commit.author && x.commit.author.date, author: x.author ? x.author.login : (x.commit.author && x.commit.author.name) }));
+      // Primero por búsqueda de cambios (no gasta de las 60). La búsqueda de cambios exige
+      // algo más que el repo, por eso va la fecha: con ella entran todos los cambios. Si la búsqueda
+      // todavía no conoce el repo (pasa con repos muy nuevos o vacíos), se mira la lista de archivos
+      // y, si el repo tiene algo, se pide el historial directo.
+      let viaSearchCommits = null;
+      if (thrifty) {
+        const s = await search(`/search/commits?q=${encodeURIComponent(`repo:${O}/${R} committer-date:>1970-01-01`)}&sort=committer-date&order=desc&per_page=30`);
+        if (s && s.items && s.items.length) viaSearchCommits = mapCommits(s.items);
+      }
+      if (viaSearchCommits) { data.commits = viaSearchCommits; step('history', 'ok'); return; }
+      await filesPart;
+      if (data.tree && data.tree.empty) { data.commits = []; step('history', 'ok'); return; }
+      if (out()) { data.commits = null; skip('history', `/repos/${O}/${R}/commits?per_page=30`); return; }
+      try {
+        const c = await client.api(`/repos/${O}/${R}/commits?per_page=30`, { optional: true });
+        data.commits = mapCommits(c);
+        step('history', 'ok');
+      } catch (e) {
+        data.commits = null; fail('history', e.kind);
+      }
+    })();
 
     // 8. Repos con nombres parecidos (búsqueda: límite propio de 10 por minuto sin token).
-    step('names', 'now');
-    try {
-      const q = encodeURIComponent(`${R} in:name`);
-      const s = await client.api(`/search/repositories?q=${q}&sort=stars&order=desc&per_page=10`, { bucket: 'search' });
-      data.lookalikes = (s.items || []).map((x) => ({ fullName: x.full_name, owner: x.owner.login, name: x.name, stars: x.stargazers_count, description: x.description || '', fork: x.fork }));
-      step('names', 'ok');
-    } catch (e) {
-      data.lookalikes = null; fail('names', e.kind);
-    }
+    const namesPart = (async () => {
+      step('names', 'now');
+      if (!searchOk()) { data.lookalikes = null; fail('names', 'rate-limit'); return; }
+      try {
+        const q = encodeURIComponent(`${R} in:name`);
+        const s = await client.api(`/search/repositories?q=${q}&sort=stars&order=desc&per_page=10`, { bucket: 'search' });
+        data.lookalikes = (s.items || []).map((x) => ({ fullName: x.full_name, owner: x.owner.login, name: x.name, stars: x.stargazers_count, description: x.description || '', fork: x.fork }));
+        step('names', 'ok');
+      } catch (e) {
+        data.lookalikes = null; fail('names', e.kind);
+      }
+    })();
 
+    // Si se corta la conexión en cualquiera, la revisión entera falla como antes.
+    const results = await Promise.allSettled([filesPart, releasesPart, accountPart, starsPart, historyPart, namesPart]);
+    const broken = results.find((x) => x.status === 'rejected');
+    if (broken) throw broken.reason;
     data.requests = client.log;
     data.rate = client.rate;
     return data;
@@ -518,6 +692,17 @@
       }
     }
 
+    // --- Dependencias marcadas como maliciosas en OSV (lista de la OpenSSF)
+    for (const m of (data.osv && data.osv.malicious) || []) {
+      add({ id: 'malicious-dep', sev: 'grave', check: 'config', icon: 'pest_control',
+        title: 'Usa un paquete marcado como malware',
+        text: `El archivo package.json pide el paquete ${m.name}${m.version ? ` (versión ${m.version})` : ''}, que OSV.dev, la base pública de problemas de seguridad de paquetes, marca como malware (${m.id}). Al instalar el repo, ese paquete se baja y se ejecuta en tu compu. No lo instales.`,
+        where: { file: m.file, quote: `"${m.name}": ${JSON.stringify(m.spec).slice(0, 120)}`, code: true } });
+    }
+    if (data.osv && data.osv.error)
+      notes.push({ id: 'osv-down', check: 'config', icon: 'cloud_off', title: 'No pudimos mirar las dependencias',
+        text: 'OSV.dev, la base pública de problemas de seguridad de paquetes, no respondió. Esta vez no revisamos si alguna dependencia está marcada como malware. El resto de la revisión está completo.' });
+
     // --- Releases
     if (data.releases) {
       if (danger.length) add({ id: 'danger-ext', sev: 'grave', check: 'releases', icon: 'dangerous',
@@ -688,5 +873,5 @@
     return 'No pudimos revisarlo';
   }
 
-  return { CHECKS, CATALOG_VERSION, parseRepoUrl, collect, evaluate, GitHubError, normName, fmtNum, _internal: { baitIn, lev, jaccard, links, hostOf } };
+  return { CHECKS, CATALOG_VERSION, ENGINE_VERSION, parseRepoUrl, collect, evaluate, GitHubError, normName, fmtNum, _internal: { baitIn, lev, jaccard, links, hostOf } };
 });

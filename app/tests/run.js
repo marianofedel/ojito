@@ -196,6 +196,121 @@ const okRoutes = [
     const api = d.requests.filter((x) => x.bucket !== 'raw').length;
     return `veredicto ${r.verdict}, ${api} consultas a la API, ${d.requests.length - api} archivos crudos, quedan ${d.rate.remaining}`;
   });
+  // Ahorro de consultas: lo que se puede, sale de la búsqueda (cupo aparte de 10 por minuto).
+  const searchItem = Object.assign({}, repoBody, { html_url: 'https://github.com/ana-dev/utilidades', size: 10, archived: false, homepage: '', description: '', license: null });
+  const thriftRoutes = [
+    [/search\/repositories\?q=repo%3Aana-dev%2Futilidades/, () => resp(200, { total_count: 1, items: [searchItem] }, { 'x-ratelimit-remaining': '9' })],
+    [/search\/commits/, () => resp(200, { total_count: 1, items: [{ commit: { message: 'init', author: { date: daysAgo(400), name: 'Ana' } }, author: { login: 'ana-dev' } }] }, { 'x-ratelimit-remaining': '8' })],
+    ...okRoutes,
+  ];
+  const count = (d) => {
+    const core = d.requests.filter((x) => /api\.github\.com/.test(x.url) && !x.skipped && x.bucket !== 'search').length;
+    const srch = d.requests.filter((x) => x.bucket === 'search').length;
+    return { core, srch };
+  };
+  await t('Ahorro: repo, historial y nombres por búsqueda', async () => {
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(thriftRoutes), cache: null });
+    const r = E.evaluate(d, { now: NOW });
+    if (r.verdict !== 'sin') throw new Error('veredicto ' + r.verdict);
+    const c = count(d);
+    if (c.core !== 3) throw new Error(c.core + ' consultas de las 60');
+    return `${c.core} consultas de las 60 por hora (antes 6 o 7), ${c.srch} búsquedas`;
+  });
+  await t('Ahorro: segunda revisión de la misma cuenta', async () => {
+    const mem = new Map(); const cache = { get: (k) => mem.get(k) || null, set: (k, v) => mem.set(k, v) };
+    await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(thriftRoutes), cache });
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(thriftRoutes), cache });
+    const r = E.evaluate(d, { now: NOW });
+    if (!d.account || r.verdict !== 'sin') throw new Error('sin cuenta');
+    const c = count(d);
+    if (c.core !== 2) throw new Error(c.core + ' consultas');
+    return `${c.core} consultas de las 60 (la cuenta queda guardada una semana)`;
+  });
+  await t('Ahorro: si se acaban las búsquedas, usa las 60', async () => {
+    const f = fakeFetch(okRoutes);
+    const d = await E.collect('ana-dev', 'utilidades', { cache: null, fetch: async (u) => (/search\//.test(u) ? resp(403, {}, { 'x-ratelimit-remaining': '0' }) : f(u)) });
+    const r = E.evaluate(d, { now: NOW });
+    if (!d.repo || !d.commits) throw new Error('faltan datos');
+    const c = count(d);
+    return `veredicto ${r.verdict}, ${c.core} consultas de las 60, falló solo: ${r.failed.join(', ') || 'nada'}`;
+  });
+  await t('Ahorro: repo nuevo con 400 estrellas sí pide el ritmo', async () => {
+    const young = Object.assign({}, searchItem, { stargazers_count: 400, created_at: daysAgo(10) });
+    const routes = [[/search\/repositories\?q=repo%3A/, () => resp(200, { items: [young] })], ...thriftRoutes];
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(routes), cache: null });
+    if (!d.requests.some((x) => /stargazers\/history/.test(x.url))) throw new Error('no pidió el ritmo');
+    return `${count(d).core} consultas de las 60`;
+  });
+  await t('Ahorro: un fork pide el repo directo (para saber de qué repo es)', async () => {
+    const fk = Object.assign({}, searchItem, { fork: true });
+    const routes = [[/search\/repositories\?q=repo%3A/, () => resp(200, { items: [fk] })], ...thriftRoutes];
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(routes), cache: null });
+    if (!d.requests.some((x) => /\/repos\/ana-dev\/utilidades$/.test(x.url))) throw new Error('no pidió el repo');
+    return `${count(d).core} consultas de las 60`;
+  });
+  // Consultas a la vez: con 80 ms por pedido, la revisión tiene que tardar bastante menos que la suma.
+  await t('Velocidad: las consultas salen a la vez', async () => {
+    const f = fakeFetch(thriftRoutes);
+    let n = 0;
+    const slow = async (u, i) => { n++; await new Promise((res) => setTimeout(res, 80)); return f(u, i); };
+    const t0 = Date.now();
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: slow, cache: null });
+    const ms = Date.now() - t0;
+    const r = E.evaluate(d, { now: NOW });
+    if (r.verdict !== 'sin') throw new Error('veredicto ' + r.verdict);
+    if (ms > n * 80 * 0.6) throw new Error(`tardó ${ms} ms para ${n} pedidos`);
+    return `${n} pedidos de 80 ms en ${ms} ms (uno por uno serían ${n * 80} ms)`;
+  });
+  // OSV: dependencias marcadas como maliciosas.
+  const pkgWith = (deps) => [/raw\.githubusercontent\.com.*package\.json$/, () => resp(200, JSON.stringify({ name: 'u', dependencies: deps }))];
+  const osvRoutes = (results, vulns = {}) => [
+    [/api\.osv\.dev\/v1\/querybatch/, () => resp(200, { results })],
+    [/api\.osv\.dev\/v1\/vulns\//, (u) => { const id = decodeURIComponent(u.split('/').pop()); return vulns[id] ? resp(200, vulns[id]) : resp(404, {}); }],
+  ];
+  const wholeMal = (name) => ({ id: 'MAL-2026-1', affected: [{ package: { name, ecosystem: 'npm' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }] }] }] });
+  await t('OSV: dependencia maliciosa → señal grave', async () => {
+    const seen = [];
+    const routes = [pkgWith({ 'left-pad': '^1.3.0', 'discord-token-grab': '1.0.2' }),
+      [/api\.osv\.dev\/v1\/querybatch/, (u) => { seen.push(u); return resp(200, { results: [{}, { vulns: [{ id: 'MAL-2026-1' }, { id: 'GHSA-x' }] }] }); }],
+      ...osvRoutes([], { 'MAL-2026-1': wholeMal('discord-token-grab') }), ...thriftRoutes];
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(routes), cache: null });
+    const r = E.evaluate(d, { now: NOW });
+    if (r.verdict !== 'no') throw new Error('veredicto ' + r.verdict);
+    const s = r.signals.find((x) => x.id === 'malicious-dep');
+    if (!s || !/discord-token-grab/.test(s.text) || !/malware/.test(s.title)) throw new Error('falta la señal');
+    return `veredicto ${r.verdict}, ${d.osv.checked} dependencias consultadas`;
+  });
+  await t('OSV: solo un aviso común de seguridad (no MAL-) → sin señal', async () => {
+    const routes = [pkgWith({ lodash: '4.17.0' }), ...osvRoutes([{ vulns: [{ id: 'GHSA-p6mc-m468-83gw' }] }]), ...thriftRoutes];
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(routes), cache: null });
+    const r = E.evaluate(d, { now: NOW });
+    if (r.verdict !== 'sin') throw new Error('veredicto ' + r.verdict);
+    return 'veredicto ' + r.verdict;
+  });
+  await t('OSV: registro retirado → sin señal', async () => {
+    const w = Object.assign(wholeMal('pkg-x'), { withdrawn: '2026-01-01T00:00:00Z' });
+    const routes = [pkgWith({ 'pkg-x': '2.0.0' }), ...osvRoutes([{ vulns: [{ id: 'MAL-2026-1' }] }], { 'MAL-2026-1': w }), ...thriftRoutes];
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(routes), cache: null });
+    const r = E.evaluate(d, { now: NOW });
+    if (r.verdict !== 'sin') throw new Error('veredicto ' + r.verdict);
+    return 'veredicto ' + r.verdict;
+  });
+  await t('OSV: sin versión y el registro marca solo una versión vieja → sin señal', async () => {
+    const partial = { id: 'MAL-2026-1', affected: [{ package: { name: 'ua-lib', ecosystem: 'npm' }, versions: ['0.7.29'], ranges: [] }] };
+    const routes = [pkgWith({ 'ua-lib': 'latest' }), ...osvRoutes([{ vulns: [{ id: 'MAL-2026-1' }] }], { 'MAL-2026-1': partial }), ...thriftRoutes];
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(routes), cache: null });
+    const r = E.evaluate(d, { now: NOW });
+    if (r.verdict !== 'sin') throw new Error('veredicto ' + r.verdict);
+    return 'veredicto ' + r.verdict;
+  });
+  await t('OSV no responde → la revisión sigue, con un aviso', async () => {
+    const routes = [pkgWith({ react: '^19.0.0' }), [/api\.osv\.dev/, () => { throw new TypeError('Failed to fetch'); }], ...thriftRoutes];
+    const d = await E.collect('ana-dev', 'utilidades', { fetch: fakeFetch(routes), cache: null });
+    const r = E.evaluate(d, { now: NOW });
+    if (r.verdict !== 'sin') throw new Error('veredicto ' + r.verdict);
+    if (!r.notes.some((n) => n.id === 'osv-down')) throw new Error('falta el aviso');
+    return `veredicto ${r.verdict}, con aviso`;
+  });
   await t('Repo que no existe → not-found', async () => {
     try { await E.collect('nadie', 'nada', { fetch: fakeFetch([]) }); } catch (e) { if (e.kind === 'not-found') return 'error ' + e.kind; throw e; }
     throw new Error('no falló');
@@ -218,7 +333,7 @@ const okRoutes = [
   });
   // Enlaces
   const urls = [['github.com/microsoft/vscode', 'ok'], ['https://github.com/microsoft/vscode/blob/main/README.md', 'ok'], ['https://github.com/microsoft', 'profile'],
-    ['gitlab.com/a/b', 'other-host'], ['hola', 'not-github'], ['git@github.com:sharkdp/bat.git', 'ok'], ['https://github.com/orgs/anthropics/repositories', 'profile'], ['', 'empty']];
+    ['gitlab.com/a/b', 'other-host'], ['hola', 'profile'], ['git@github.com:sharkdp/bat.git', 'ok'], ['https://github.com/orgs/anthropics/repositories', 'profile'], ['', 'empty']];
   for (const [u, k] of urls) await t(`Enlace "${u}" → ${k}`, async () => { const p = E.parseRepoUrl(u); const got = p.ok ? 'ok' : p.kind; if (got !== k) throw new Error('dio ' + got); });
 
   const out = lines.join('\n\n') + '\n\nCapa de pedidos y enlaces\n' + net.join('\n') + `\n\n${pass} de ${cases.length} pruebas bien`;
