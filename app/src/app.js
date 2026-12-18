@@ -120,6 +120,10 @@ function todoFor(r, data) {
       ['visibility', 'Mientras tanto, mirá cuáles revisiones faltan, abajo.'], ['pause_circle', 'Si podés, esperá a tener la revisión completa antes de bajarlo.']],
   }[r.verdict];
 }
+const hora = (ms) => ms ? new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+const fechaCorta = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleDateString('es-AR', d.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }); };
+// La hora de renovación se escribe siempre igual (guía de voz, Límites de consultas a GitHub).
+const renew = (ms) => ms && ms > Date.now() ? `Podés volver a probar después de las ${hora(ms)}.` : '';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function verdictText(r) {
   const g = r.graves, l = r.leves;
@@ -132,14 +136,17 @@ function verdictText(r) {
     sin: ['No encontramos señales de riesgo', 'Ojito es una ayuda para decidir, no una garantía.'],
     oficial: ['Es el repo oficial', 'Es de la cuenta verificada de la organización que lo publica, y no encontramos señales graves.'],
     parcial: ['No pudimos revisar todo', (() => { const done = r.checks.filter((c) => c.state !== 'fail').length; return done <= 4
-      ? `Solo pudimos hacer ${done} de las 9 revisiones. En esas no hay señales de riesgo, pero es muy poco para decir que es seguro.`
+      ? `Solo pudimos hacer ${done} de las 9 revisiones. En esas no hay señales de riesgo, pero son muy pocas para sacar una conclusión.`
       : `Hicimos ${done} de las 9 revisiones y en esas no hay señales de riesgo, pero falta una parte.`; })()],
   }[r.verdict];
 }
 const ERR = {
+  'profile': ['Falta el nombre del repo', 'Este enlace lleva a una cuenta. Abrí el repo que querés revisar y copiá el enlace de esa página.'],
+  'not-github': ['No pudimos revisar este enlace', 'Ojito solo revisa repos públicos de GitHub. Pegá uno que empiece con github.com.'],
+  'other-host': ['No pudimos revisar este enlace', 'Por ahora solo revisamos repos de GitHub.'],
   'not-found': ['No encontramos este repo', 'Puede que el nombre esté mal escrito, que lo hayan borrado o que sea privado. Ojito solo ve repos públicos.'],
   'rate-limit': SERVER
-    ? ['Ojito descansa un rato', 'Ojito llegó a su límite de consultas a GitHub por esta hora. Los repos que ya revisamos se siguen viendo.']
+    ? ['Ojito descansa un rato', 'Por esta hora ya no quedan consultas a GitHub, ni desde tu conexión ni desde Ojito. Podés buscar el repo en Ya analizados o volver después de las {hora}.']
     : ['GitHub nos frenó por un rato', 'GitHub deja hacer pocas revisiones por hora desde cada conexión a internet, y desde la tuya ya no quedan.'],
   'turnstile': ['No pudimos confirmar que sos una persona', 'Es un control para que nadie use Ojito de forma automática. Recargá la página y probá de nuevo.'],
   'github-down': ['GitHub no nos está respondiendo', 'Pasa cuando hay muchas consultas a la vez. Probá de nuevo en unos minutos.'],
@@ -157,11 +164,10 @@ const FIELD_ERR = {
 /* ------------------------------------------------------------ piezas */
 const EXAMPLES = ['microsoft/vscode', 'sharkdp/bat', 'anthropics/anthropic-sdk-python'];
 function rateLine() {
-  if (SERVER) { const when = lastRate && lastRate.reset ? new Date(lastRate.reset).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''; return when ? `Se renueva a las ${when}.` : 'Se renueva en menos de una hora.'; }
+  if (SERVER) return renew(lastRate && lastRate.reset) || 'Podés volver a probar en menos de una hora.';
   if (!lastRate || lastRate.remaining == null || (lastRate.reset && lastRate.reset < Date.now())) return 'GitHub deja hacer unas 20 revisiones por hora desde cada conexión.';
   const n = Math.floor(lastRate.remaining / PER);
-  const when = lastRate.reset ? new Date(lastRate.reset).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
-  const ren = when ? ` Se renueva a las ${when}.` : '';
+  const ren = renew(lastRate.reset) ? ' ' + renew(lastRate.reset) : '';
   if (lastRate.remaining <= 0) return `Desde tu conexión ya no quedan consultas a GitHub.${ren}`;
   if (n === 0) return lastRate.remaining === 1 ? `Desde tu conexión queda 1 consulta a GitHub: no alcanza para una revisión completa.${ren}` : `Desde tu conexión quedan ${lastRate.remaining} consultas a GitHub: no alcanzan para una revisión completa.${ren}`;
   return `Desde tu conexión quedan ${lastRate.remaining} consultas a GitHub: alcanzan para ${n === 1 ? 'una revisión' : n + ' revisiones'}.`;
@@ -171,7 +177,7 @@ function mixLine() {
   if (!localRate || localRate.remaining == null || (localRate.reset && localRate.reset < Date.now())) return 'Primero usamos las consultas a GitHub de tu conexión. Si se terminan, la revisión la hace el servidor de Ojito.';
   const n = Math.floor(localRate.remaining / PER);
   if (n === 0) return 'A tu conexión ya no le alcanzan las consultas a GitHub, así que la revisión la hace el servidor de Ojito.';
-  return `Desde tu conexión alcanzan para ${n === 1 ? 'una revisión' : n + ' revisiones'}. Después, las hace el servidor de Ojito.`;
+  return `Desde tu conexión ${n === 1 ? 'alcanza para 1 revisión más' : `alcanzan para ${n} revisiones más`}. Después las hace el servidor de Ojito.`;
 }
 function envBox() {
   if (!EMBED) return '';
@@ -235,6 +241,15 @@ function show(html, title) {
 
 // El campo ya muestra "github.com/": si pegan el enlace entero, se saca esa parte
 const stripGh = (v) => String(v || '').trim().replace(/^(git\+)?(https?:\/\/)?(www\.)?github\.com\//i, '');
+// Campo del repo: lo usan Inicio y las pantallas de error que dejan corregir el enlace.
+function urlField(prefill, err, bad, describedBy) {
+  return `<div class="field">
+            <label for="url">Repo de GitHub</label>
+            <div class="row"><div class="input pre${err || bad ? ' bad' : ''}"><span class="pre-t" aria-hidden="true">github.com/</span><input class="bare" id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" aria-describedby="${describedBy || 'urlhint'}${err ? ' urlerr' : ''}" value="${esc(stripGh(prefill))}"${err || bad ? ' aria-invalid="true"' : ''}></div><button class="btn" type="submit">Revisar</button></div>
+            <p class="small muted" id="urlhint">Escribí la cuenta y el repo, o pegá el enlace entero.</p>
+            ${err ? `<p class="err" id="urlerr" role="alert">${ms('error')}<span>${esc(err)}</span></p>` : ''}
+          </div>`;
+}
 function viewHome(prefill = '', err = null) {
   prefill = stripGh(prefill);
   show(`<div class="wrap stack">
@@ -242,12 +257,7 @@ function viewHome(prefill = '', err = null) {
       <div>
         <h1>Antes de bajar un repo, echale un ojito.</h1>
         <form class="form" id="f" novalidate>
-          <div class="field">
-            <label for="url">Repo de GitHub</label>
-            <div class="row"><div class="input pre${err ? ' bad' : ''}"><span class="pre-t" aria-hidden="true">github.com/</span><input class="bare" id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" aria-describedby="urlhint${err ? ' urlerr' : ''}" value="${esc(prefill)}"${err ? ' aria-invalid="true"' : ''}></div><button class="btn" type="submit">Revisar</button></div>
-            <p class="small muted" id="urlhint">Escribí la cuenta y el repo, o pegá el enlace entero.</p>
-            ${err ? `<p class="err" id="urlerr" role="alert">${ms('error')}<span>${esc(err)}</span></p>` : ''}
-          </div>
+          ${urlField(prefill, err)}
           <p class="small muted">Gratis y sin crear cuenta · Para repos públicos de GitHub</p>
           <div><p class="small" style="margin-bottom:8px;font-weight:700">Probá con un ejemplo</p><div class="chips">${EXAMPLES.map((x) => `<button class="chip" type="button" data-try="${x}">${esc(x)}</button>`).join('')}</div></div>
           <p class="small muted" id="rl">${esc(SERVER ? mixLine() : rateLine())}</p>
@@ -296,11 +306,12 @@ function viewResult(data, r, ctx) {
   const repoUrl = /^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(data.repo.htmlUrl || '') ? data.repo.htmlUrl : `https://github.com/${encodeURIComponent(data.repo.owner)}/${encodeURIComponent(data.repo.name)}`;
   const sigs = r.signals.map((s) => sigCard(s)).join('');
   const notes = r.notes.map((s) => sigCard(Object.assign({ sev: 'nota' }, s))).join('');
+  // El veredicto va primero; abajo, el bloque que imita a GitHub (decisión de Mariano, 18 dic).
   show(`<div class="wrap stack">
     ${ctx.demo ? `<div class="box ochre">${ms('science')}<div><h3>Esto es un ejemplo</h3><p>${esc(ctx.demo)}</p></div></div>` : ''}
-    ${ctx.saved ? `<div class="box">${ms('history')}<div><h3>Revisado el ${esc(fecha(ctx.saved))}</h3><p>Lo mostramos guardado para no volver a consultar GitHub. Se vuelve a revisar pasadas 24 horas${ctx.old ? '; este es más viejo porque Ojito llegó a su límite por esta hora' : ''}.</p></div></div>` : ''}
-    ${ghCard(data.repo, data.account, data.tree)}
     <section class="verdict ${r.verdict}">${m.svg}<div class="txt"><h1>${esc(title)}</h1><p class="lead">${esc(sub)}</p>${counts ? `<div class="counts">${counts}</div>` : ''}</div></section>
+    ${ctx.saved ? `<div class="box">${ms('history')}<div><h3>Revisado el ${esc(fechaCorta(ctx.saved))}</h3><p>Te mostramos lo que encontramos ese día, así no hace falta volver a consultar GitHub. Pasadas 24 horas, lo revisamos de nuevo.${ctx.old ? ' Tiene más de un día porque por esta hora Ojito ya no tiene consultas a GitHub. Volvé más tarde para ver uno nuevo.' : ''}</p></div></div>` : ''}
+    ${ghCard(data.repo, data.account, data.tree)}
     <div class="grid2">
       <section class="todo" aria-labelledby="todo-h"><h2 id="todo-h">Qué hacer ahora</h2><ol>${todoFor(r, data).map(([i, x]) => `<li>${ms(i)}<span>${esc(x)}</span></li>`).join('')}</ol></section>
       <div class="stack" style="gap:16px">
@@ -320,6 +331,7 @@ function viewResult(data, r, ctx) {
     ${ctx.demo ? '' : shareBox(data.repo.fullName)}
     ${techBox(data, r, ctx)}
     <div class="box">${ms('rate_review')}<div><h3>¿Creés que nos equivocamos?</h3><p>Cuando Ojito esté publicado, desde acá vas a poder pedir que una persona revise el resultado. En este prototipo todavía no se puede.</p></div></div>
+    ${SERVER && ctx.local && !ctx.saved ? `<p class="small muted read">${ms('computer', ' style="font-size:18px;vertical-align:-4px;margin-right:4px"')}Lo revisamos desde tu navegador, así que este resultado no se guarda en Ya analizados.</p>` : ''}
     <p class="small muted read">No bajamos ni ejecutamos el código, y no abrimos los programas para ver qué hacen. Por eso, aunque no encontremos señales, no podemos asegurar que un repo sea seguro. Si el repo cambia, el resultado también puede cambiar.</p>
     <div><button class="btn" type="button" data-home>${ms('search')}Revisar otro repo</button></div>
   </div>`, title);
@@ -364,7 +376,7 @@ function techBox(data, r, ctx) {
   const nSkip = req.filter((x) => x.skipped && !x.cached).length;
   const failed = r.failed.length ? `<p>No se pudo revisar: ${esc(r.failed.map((k) => (E.CHECKS.find((c) => c.key === k) || {}).name || k).join(', '))}.</p>` : '';
   return `<details class="tech"><summary>${ms('tune')}Detalle técnico: qué revisamos</summary><div class="in">
-    <p>Catálogo de señales del ${esc(r.catalog)}. ${ctx.demo ? 'En los ejemplos no se consulta GitHub: el motor de Ojito corre igual, sobre los datos del ejemplo.' : SERVER && !ctx.local ? 'La revisión la hizo el servidor de Ojito con su propia cuenta de GitHub, con el mismo motor de esta página.' : `Esta revisión usó ${api === 1 ? '1 consulta' : api + ' consultas'} de las ${esc((data.rate && data.rate.limit) || 60)} por hora, ${srch === 1 ? '1 búsqueda' : srch + ' búsquedas'} (que tienen su propio cupo) y leyó ${raw === 1 ? '1 archivo crudo' : raw + ' archivos crudos'}.${osv ? ` Además le preguntó a OSV.dev, la base pública de problemas de seguridad de paquetes, por ${data.osv && data.osv.checked === 1 ? '1 dependencia' : ((data.osv && data.osv.checked) || 0) + ' dependencias'}.` : ''}${nSkip ? ` No pedimos ${nSkip} ${nSkip === 1 ? 'consulta' : 'consultas'} porque ya no quedaban.` : ''}`}</p>
+    <p>Catálogo de señales del ${esc(r.catalog)}. ${ctx.demo ? 'En los ejemplos no se consulta GitHub: el motor de Ojito corre igual, sobre los datos del ejemplo.' : SERVER && !ctx.local ? 'La revisión la hizo el servidor de Ojito con su propia cuenta de GitHub, con el mismo motor de esta página.' : `Esta revisión usó ${plural(api + srch, 'consulta', 'consultas')} a GitHub y leyó ${plural(raw, 'archivo', 'archivos')} como texto.${osv ? ` Además le preguntó a OSV.dev, la base pública de problemas de seguridad de paquetes, por ${data.osv && data.osv.checked === 1 ? '1 dependencia' : ((data.osv && data.osv.checked) || 0) + ' dependencias'}.` : ''}${nSkip ? ` No pedimos ${nSkip} ${nSkip === 1 ? 'consulta' : 'consultas'} porque ya no quedaban.` : ''}`}</p>
     ${data.rate && data.rate.remaining != null ? `<p>GitHub deja ${esc(data.rate.limit)} consultas por hora sin cuenta; quedan ${esc(data.rate.remaining)}. ${esc(SERVER ? mixLine() : rateLine())}</p>` : ''}
     ${failed}
     ${rows ? `<div class="tbl"><table><thead><tr><th>Pedido</th><th>Respuesta</th><th>Tiempo</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
@@ -383,18 +395,97 @@ function errTech() {
     <div class="tbl"><table><thead><tr><th>Pedido</th><th>Respuesta</th><th>Tiempo</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div></details>`;
 }
-function viewError(kind, full) {
-  const [t, x] = ERR[kind] || ERR.other;
+// Errores: qué pasó, por qué y cómo seguir. Título en gris: el error no es del repo.
+const FORM_ERR = ['profile', 'not-github', 'other-host', 'not-found'];
+const MAIL = 'ojito@marianofedel.com.ar';
+function viewError(kind, full, extra = {}) {
+  let [t, x] = ERR[kind] || ERR.other;
+  if (kind === 'other-host' && extra.host) x = `Es un enlace de ${extra.host}. ${x}`;
+  const reset = lastRate && lastRate.reset;
+  if (kind === 'rate-limit' && SERVER) x = reset && reset > Date.now() ? x.replace('{hora}', hora(reset)) : x.replace('volver después de las {hora}', 'volver más tarde');
   const m = mark('error', 'Resultado: ' + t);
-  const retry = ['rate-limit', 'github-down', 'network', 'other', 'http', 'bad-token'].includes(kind) || !ERR[kind];
+  const withForm = FORM_ERR.includes(kind);
+  const retry = ['github-down', 'network', 'other', 'http', 'bad-token'].includes(kind) || !ERR[kind];
+  const buscar = full ? `#ya-analizados?q=${encodeURIComponent(full)}` : '#ya-analizados';
+  let btns = '', boxes = '';
+  if (kind === 'rate-limit') {
+    btns = `${SERVER ? `<a class="btn" href="${esc(buscar)}">${ms('search')}Buscar en Ya analizados</a>` : ''}<button class="btn${SERVER ? ' sec' : ''}" type="button" data-home>Volver al inicio</button>`;
+    if (SERVER) boxes = `<div class="box">${ms('schedule')}<div><h3>¿Por qué pasa?</h3><p>GitHub deja hacer pocas consultas por hora. Primero usamos las de tu conexión y después las de Ojito. Cuando se terminan las dos, hay que esperar a que GitHub las renueve.</p></div></div>`;
+  } else if (!withForm) {
+    btns = `${retry && full ? `<button class="btn" type="button" data-try="${esc(full)}">${ms('refresh')}Volver a intentar</button>` : ''}`;
+    if (kind === 'github-down' && SERVER) btns += `<a class="btn sec" href="${esc(buscar)}">Buscar en Ya analizados</a>`;
+    else if (kind === 'other') btns += `<a class="btn sec" href="mailto:${MAIL}?subject=${encodeURIComponent('Algo falló en Ojito')}">${ms('mail')}Avisarnos</a>`;
+    else btns += `<button class="btn sec" type="button" data-home>Revisar otro repo</button>`;
+    if (kind === 'github-down' && SERVER) boxes = `<div class="box">${ms('history')}<div><h3>Puede que ya lo hayamos revisado</h3><p>Si alguien ya revisó este repo con Ojito, el resultado puede estar en Ya analizados.</p></div></div>`;
+    if (kind === 'network') boxes = `<div class="box">${ms('wifi_off')}<div><h3>No perdiste el enlace</h3><p>Cuando vuelva la conexión, tocá Volver a intentar y seguimos con el mismo.</p></div></div>`;
+  }
+  const lim = kind === 'rate-limit' && !SERVER && renew(reset) ? `<p class="small muted">${esc(renew(reset))}</p>` : '';
   show(`<div class="wrap stack">
-    <section class="verdict error">${m.svg}<div class="txt"><h1>${esc(t)}</h1><p class="lead">${esc(x)}</p>${kind === 'rate-limit' ? `<p class="small muted">${esc(rateLine())}</p>` : ''}</div></section>
-    <div class="chips">${retry && full ? `<button class="btn" type="button" data-try="${esc(full)}">${ms('refresh')}Volver a intentar</button>` : ''}<button class="btn sec" type="button" data-home>Revisar otro repo</button></div>
-    ${kind === 'not-found' ? exampleBox() : ''}
+    <section class="verdict error">${m.svg}<div class="txt"><h1>${esc(t)}</h1><p class="lead" id="errlead">${esc(x)}</p>${lim}</div></section>
+    ${withForm ? `<form class="errform" id="f" novalidate>${urlField(extra.input != null ? extra.input : (full || ''), null, kind !== 'not-found', 'errlead urlhint')}</form>${exampleBox()}` : `<div class="chips">${btns}</div>`}
+    ${boxes}
     ${errTech()}
-    ${kind === 'not-found' ? `<div class="box">${ms('cloud_off')}<div><h3>Si el enlace está bien</h3><p>Puede que GitHub no esté respondiendo o que el repo sea privado. Esperá unos minutos y probá de nuevo.</p></div></div>` : ''}
   </div>`, t);
 }
+// Página que no existe.
+function view404() {
+  show(`<div class="wrap"><section class="nf">
+    <div style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
+      <p class="lab small">Error 404</p>
+      <h1>Esta página no existe</h1>
+      <p class="lead">Le echamos un ojito y no la encontramos.</p>
+      <a class="btn" href="./" data-home>Ir al inicio${ms('arrow_forward')}</a>
+    </div>
+    <div class="eye" aria-hidden="true">${OJ.eye.anim}</div>
+  </section></div>`, 'Esta página no existe');
+}
+
+/* ------------------------------------------------------------ Ya analizados */
+const FILTROS = [['todos', 'Todos', null], ['no', 'No conviene', ['no', 'parecido']], ['duda', 'Hay dudas', ['duda', 'alerta']], ['sin', 'Sin señales', ['sin']], ['oficial', 'Oficiales', ['oficial', 'alerta']]];
+const hace = (iso) => {
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (min < 60) return min <= 1 ? 'hace un momento' : `hace ${min} minutos`;
+  const h = Math.round(min / 60); if (h < 24) return h === 1 ? 'hace 1 hora' : `hace ${h} horas`;
+  const d = Math.round(h / 24); return d === 1 ? 'ayer' : d < 30 ? `hace ${d} días` : fecha(iso);
+};
+let anaItems = null, anaQ = '', anaF = 'todos';
+function anaParams() { const i = location.hash.indexOf('?'); return new URLSearchParams(i < 0 ? '' : location.hash.slice(i + 1)); }
+async function viewAnalizados() {
+  const prm = anaParams();
+  anaQ = (prm.get('q') || '').trim(); anaF = FILTROS.some((f) => f[0] === prm.get('f')) ? prm.get('f') : 'todos';
+  show(`<div class="wrap stack">
+    <div class="stack" style="gap:10px"><h1 style="font-size:var(--oj-text-h1)">Ya analizados</h1><p class="lead read">Los últimos repos que alguien revisó con Ojito. Si el que buscás está acá, ya tenés el resultado.</p></div>
+    ${SERVER ? '' : `<div class="box ochre">${ms('science')}<div><h3>En este prototipo la lista está vacía</h3><p>Ya analizados muestra lo que revisó el servidor de Ojito, y esta versión no tiene servidor. Así se ve el día del lanzamiento.</p></div></div>`}
+    <form class="errform" id="fa" role="search" novalidate><div class="field"><label for="aq">Buscar un repo</label><div class="row"><input class="input" id="aq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" value="${esc(anaQ)}"><button class="btn sec" type="submit">${ms('search')}Buscar</button></div></div></form>
+    <div class="chips" role="group" aria-label="Filtrar por resultado">${FILTROS.map(([k, n]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === anaF}">${esc(n)}</button>`).join('')}</div>
+    <div id="alist" aria-live="polite"><p class="muted">Buscando…</p></div>
+    <div class="box">${ms('info')}<div><p>Los resultados se guardan para no repetir la revisión. Si un repo cambió, al abrirlo lo volvemos a revisar.</p></div></div>
+  </div>`, 'Ya analizados');
+  const my = ++running;
+  let items = [];
+  if (SERVER) { try { items = await window.OjitoAPI.analizados(anaQ); } catch (e) { items = null; } }
+  if (my !== running) return;
+  anaItems = items; renderAna();
+}
+function renderAna() {
+  const box = $('#alist'); if (!box) return;
+  if (anaItems === null) { box.innerHTML = `<div class="box">${ms('cloud_off')}<div><h3>No pudimos traer la lista</h3><p>Probá de nuevo en un rato.</p></div></div>`; return; }
+  const f = FILTROS.find((x) => x[0] === anaF);
+  const shown = anaItems.filter((it) => !f[2] || f[2].includes(it.veredicto));
+  if (!shown.length) {
+    const p = E.parseRepoUrl(anaQ);
+    if (anaQ) box.innerHTML = `<div class="empty">${ms('search_off')}<p>Todavía no revisamos ese repo. ¿Querés que le echemos un ojito?</p><button class="btn" type="button" ${p.ok ? `data-try="${esc(p.owner + '/' + p.repo)}"` : 'data-home'}>Revisar ahora${ms('arrow_forward')}</button></div>`;
+    else if (anaItems.length) box.innerHTML = `<div class="empty">${ms('filter_alt_off')}<p>No hay repos con este resultado todavía.</p><button class="btn sec" type="button" data-f="todos">Ver todos</button></div>`;
+    else box.innerHTML = `<div class="empty"><div class="eye" aria-hidden="true">${OJ.eye.anim}</div><p>Acá van a aparecer los repos que la gente revise con Ojito. Podés ser la primera persona.</p><button class="btn" type="button" data-home>Revisar un repo${ms('arrow_forward')}</button></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="list">${shown.map((it) => {
+    const [o, n] = String(it.nombre || '').split('/');
+    const tt = (verdictText({ verdict: it.veredicto, graves: it.graves || 0, leves: it.leves || 0, checks: [] }) || ['Resultado'])[0];
+    return `<a href="?repo=${encodeURIComponent(it.nombre)}">${mark(OJ.marks[it.veredicto] ? it.veredicto : 'parcial', '').svg.replace(' role="img" aria-label=""', ' aria-hidden="true"')}<span class="nm"><b><span>${esc(o)}/</span>${esc(n || '')}</b><span class="small">${esc(tt)}</span></span><span class="when">${esc(hace(it.analizado_en))}</span>${ms('chevron_right')}</a>`;
+  }).join('')}</div>`;
+}
+
 function viewBlocked() {
   const m = mark('parcial', 'Resultado: no se pudo consultar GitHub desde acá');
   show(`<div class="wrap stack">
@@ -427,7 +518,7 @@ function viewLegal(key) {
   show(`<div class="wrap"><article class="doc">
     <a class="back" href="#" data-back>${ms('arrow_back')}Volver</a>
     <h1>${esc(L.title)}</h1>
-    <div class="box ochre">${ms('draft')}<div><h3>Borrador</h3><p>${esc(L.note)} Lo marcado en amarillo falta completar.</p></div></div>
+    <div class="box ochre">${ms('draft')}<div><h3>Borrador</h3><p>${esc(L.note)}</p></div></div>
     ${L.html}
   </article></div>`, L.title);
 }
@@ -436,7 +527,8 @@ function viewLegal(key) {
 async function analyze(input) {
   const p = E.parseRepoUrl(input);
   if (!p.ok) {
-    if (p.kind === 'other-host') return viewHome(input, `Es un enlace de ${p.host}. Por ahora solo revisamos repos de GitHub.`);
+    // Enlaces que no son de un repo de GitHub: pantalla de error con el campo para corregirlo.
+    if (['profile', 'not-github', 'other-host'].includes(p.kind)) { running++; return viewError(p.kind, '', { host: p.host, input }); }
     return viewHome(input, FIELD_ERR[p.kind] || FIELD_ERR['not-github']);
   }
   const full = `${p.owner}/${p.repo}`;
@@ -552,8 +644,11 @@ function route() {
   const h = location.hash.replace(/^#/, '');
   if (h === 'terminos' || h === 'privacidad') return viewLegal(h);
   if (h === 'si-ya-lo-ejecutaste') return viewRan();
+  if (h === 'ya-analizados' || h.startsWith('ya-analizados?')) return viewAnalizados();
+  // Una dirección del sitio que no existe: en el sitio publicado, cualquier ruta que no sea la de inicio.
+  if (h || (SERVER && !/^\/(index\.html)?$/.test(location.pathname))) return view404();
   const q = new URLSearchParams(location.search).get('repo');
-  if (!h && q && !EMBED) return analyze(q);
+  if (q && !EMBED) return analyze(q);
   viewHome();
 }
 let lastView = null;
@@ -563,7 +658,18 @@ document.addEventListener('input', (e) => {
   if (v !== e.target.value.trim()) e.target.value = v;
 });
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.pre-t')) $('#url').focus(); });
-document.addEventListener('submit', (e) => { if (e.target.id === 'f') { e.preventDefault(); analyze($('#url').value); } });
+document.addEventListener('submit', (e) => {
+  if (e.target.id === 'f') { e.preventDefault(); analyze($('#url').value); }
+  else if (e.target.id === 'fa') { e.preventDefault(); const q = $('#aq').value.trim(); const f = anaF !== 'todos' ? `&f=${anaF}` : ''; location.hash = q || f ? `ya-analizados?q=${encodeURIComponent(q)}${f}` : 'ya-analizados'; }
+});
+// Filtros de Ya analizados: cambian la lista sin volver a pedirla.
+document.addEventListener('click', (e) => {
+  const c = e.target.closest && e.target.closest('[data-f]'); if (!c) return;
+  e.preventDefault(); anaF = c.dataset.f;
+  document.querySelectorAll('.chip[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === anaF)));
+  try { history.replaceState(null, '', location.pathname + location.search + '#ya-analizados?' + new URLSearchParams(Object.assign(anaQ ? { q: anaQ } : {}, anaF !== 'todos' ? { f: anaF } : {}))); } catch (x) {}
+  renderAna();
+});
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-try],[data-demo],[data-home],[data-copy],[data-back],.brand');
   if (!t) return;
@@ -582,6 +688,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.matches('[data-back]')) return;
   const h = a.getAttribute('href').slice(1);
   if (['terminos', 'privacidad', 'si-ya-lo-ejecutaste'].includes(h) && !location.hash) lastView = app.innerHTML;
+  if (h.startsWith('ya-analizados')) lastView = null;
 }, true);
 function toast(msg) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 window.addEventListener('hashchange', () => {

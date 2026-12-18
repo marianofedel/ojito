@@ -21,44 +21,54 @@ def fill(s):
     return s
 marks = {k: [[t, fill(a)] for t, a in v] for k, v in marks.items()}
 
-# Textos legales: borradores de la pestaña "Voz, tono y legales" del Doc.
-raw = rd('/tmp/legal.txt') if os.path.exists('/tmp/legal.txt') else rd(HERE, 'src', 'legal.txt')
-if os.path.exists('/tmp/legal.txt'):
-    open(os.path.join(HERE, 'src', 'legal.txt'), 'w', encoding='utf8').write(raw)
+# Textos legales: copia de legales-ojito.md (la fuente) en src/legal.txt, en markdown.
+raw = rd(HERE, 'src', 'legal.txt')
 lines = raw.split('\n')
-def section(start, end):
+def section(start, end=None):
     a = next(i for i, l in enumerate(lines) if l.strip() == start)
-    b = next(i for i, l in enumerate(lines) if i > a and l.startswith(end))
+    b = next((i for i, l in enumerate(lines) if i > a and end and l.startswith(end)), len(lines))
     return lines[a + 1:b]
+def inline(t):
+    """Markdown de una línea a HTML. Los corchetes de afuera (lo que falta completar) van resaltados;
+    [Política de privacidad] y [Términos de uso] pasan a ser enlaces."""
+    t = t.replace('\\[', '[').replace('\\]', ']').replace('&#91;', '[').replace('&#93;', ']')
+    t = html.escape(t, quote=False)
+    t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t)
+    t = t.replace('[Política de privacidad]', '<a href="#privacidad">Política de privacidad</a>')
+    t = t.replace('[Términos de uso]', '<a href="#terminos">Términos de uso</a>')
+    out, depth = [], 0
+    for ch in t:
+        if ch == '[':
+            out.append('<mark>' if depth == 0 else '['); depth += 1
+        elif ch == ']' and depth:
+            depth -= 1; out.append('</mark>' if depth == 0 else ']')
+        else: out.append(ch)
+    return ''.join(out) + '</mark>' * (1 if depth else 0)
 def parse(sec, title):
-    # Las viñetas del Doc vienen como "- " en una línea y el texto en la siguiente.
-    fixed = []
-    for i, l in enumerate(sec):
-        if l.strip() == '-': fixed.append('\x00'); continue
-        fixed.append(l)
     out, ul, note = [], False, ''
-    bullet = False
-    for ln in fixed:
-        if ln == '\x00': bullet = True; continue
+    for ln in sec:
         ln = ln.rstrip()
-        if not ln: continue
-        if ln.startswith('Borrador revisado'): note = ln; continue
-        if ln == title: continue
-        x = re.sub(r'\[([^\]]+)\]', r'<mark>\1</mark>', html.escape(ln, quote=False))
+        if not ln.strip(): continue
+        if ln.startswith('*Borrador') and ln.endswith('*'):
+            # La nota del borrador, sin la parte interna (de dónde sale la estructura).
+            parts = [x.strip() for x in re.split(r'(?<=\.)\s+', ln.strip('*')) if 'UN/COVER' not in x]
+            note = ' '.join(parts).replace('entre corchetes', 'marcado en amarillo')
+            continue
+        if ln.strip('*') == title: continue
         if ln.startswith('### '):
             if ul: out.append('</ul>'); ul = False
-            out.append('<h2>%s</h2>' % x[4:])
-        elif bullet:
+            out.append('<h2>%s</h2>' % inline(ln[4:]))
+        elif ln.startswith('- '):
             if not ul: out.append('<ul>'); ul = True
-            out.append('<li>%s</li>' % x); bullet = False
+            out.append('<li>%s</li>' % inline(ln[2:]))
         else:
             if ul: out.append('</ul>'); ul = False
-            out.append('<p>%s</p>' % x)
+            out.append('<p>%s</p>' % inline(ln))
     if ul: out.append('</ul>')
     return {'title': title.replace(' de Ojito', ''), 'note': note, 'html': '\n'.join(out)}
 LEGAL = {
     'terminos': parse(section('## Términos de uso', '## Política de privacidad'), 'Términos de uso de Ojito'),
-    'privacidad': parse(section('## Política de privacidad', '## Decisiones tomadas'), 'Política de privacidad de Ojito'),
+    'privacidad': parse(section('## Política de privacidad', '## '), 'Política de privacidad de Ojito'),
 }
 
 # Íconos usados, para pedir a Google Fonts solo esos.
@@ -71,6 +81,22 @@ icons = sorted(i for i in icons if re.fullmatch(r'[a-z_]+', i) and i not in NOT_
 # Dos pedidos separados: con icon_names, Google recorta TODAS las familias del pedido a esas letras.
 FONT_URLS = ['https://fonts.googleapis.com/css2?family=Bitter:wght@700;800&family=Chivo:wght@400;700&display=swap',
              'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=' + ','.join(icons) + '&display=block']
+
+# Íconos del sitio (design-system/iconos). El favicon va adentro de la página como data URI,
+# así funciona en ojito.html y en el sitio sin archivos aparte.
+import base64
+ICONOS = os.path.join(OJ, 'design-system', 'iconos')
+b64 = lambda f: base64.b64encode(open(os.path.join(ICONOS, f), 'rb').read()).decode()
+ICON_HEAD = (f'<link rel="icon" href="data:image/svg+xml;base64,{b64("favicon.svg")}" type="image/svg+xml">\n'
+             f'<link rel="icon" href="data:image/png;base64,{b64("favicon-32.png")}" sizes="32x32" type="image/png">\n')
+SHARE_DESC = 'Antes de bajar un repo, echale un ojito. Pegá el enlace de GitHub y te decimos, en palabras simples, si tiene señales de esconder algo dañino.'
+SITE_HEAD = ('<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="manifest" href="/site.webmanifest">\n'
+             '<meta property="og:title" content="Ojito · Antes de bajar un repo, echale un ojito">\n'
+             f'<meta property="og:description" content="{html.escape(SHARE_DESC)}">\n'
+             '<meta property="og:image" content="https://ojito.marianofedel.com.ar/compartir/compartir-general.png">\n'
+             '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n'
+             '<meta property="og:site_name" content="Ojito"><meta property="og:locale" content="es_AR">\n'
+             '<meta name="twitter:card" content="summary_large_image">\n')
 
 data = {'marks': marks, 'ring': ring, 'eye': {'logo': eye['logo'], 'anim': eye['anim']}, 'demos': demos, 'legal': LEGAL}
 data_js = 'window.OJ=' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + ';'
@@ -85,7 +111,7 @@ def page_html(fonts_head, extra_head='', extra_body='', mode_js=''):
 <meta name="claude:search" content="Ojito revisa repos públicos de GitHub y busca señales de que puedan hacer daño, sin bajar ni ejecutar el código. Pegás el enlace de un repo y devuelve un veredicto dibujado a mano, las señales encontradas y qué hacer. Es un auditor o detector de repos maliciosos, con aspecto de hoja corregida por un docente.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#F5F3EE">
-{fonts_head}{extra_head}
+{ICON_HEAD}{fonts_head}{extra_head}
 <style>
 {tokens}
 {styles}
@@ -94,7 +120,7 @@ def page_html(fonts_head, extra_head='', extra_body='', mode_js=''):
 </head>
 <body>
 <a class="sr" href="#app">Ir al contenido</a>
-<header class="top"><div class="wrap"><a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['logo']}<span>Ojito</span></a><span class="grow"></span><span class="small muted">Prototipo</span></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['logo']}<span>Ojito</span></a><span class="grow"></span><nav class="topnav" aria-label="Principal"><a href="#ya-analizados">Ya analizados</a></nav>{'' if mode_js else '<span class="small muted">Prototipo</span>'}</div></header>
 <main id="app" tabindex="-1"><div class="wrap"><p>Cargando Ojito…</p></div></main>
 {'<div id="ts" class="wrap" style="display:flex;justify-content:center"></div>' if mode_js else ''}
 <footer class="foot"><div class="wrap"><p class="muted" style="max-width:520px;margin:0">Ojito es una ayuda para decidir, no una garantía. Revisamos lo que se puede ver desde afuera del repo.</p><nav aria-label="Pie"><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a><a href="#si-ya-lo-ejecutaste">Si ya lo ejecutaste</a></nav></div></footer>
@@ -139,7 +165,11 @@ if '--sitio' in sys.argv:
     api_js = rd(OJ, 'deploy', 'cliente', 'ojito-api.js')
     key = os.environ.get('TURNSTILE_SITE_KEY', '1x00000000000000000000AA')  # clave de prueba oficial: siempre aprueba
     mode_js = 'window.OJ_MODE=' + json.dumps({'server': True, 'turnstileKey': key}) + ';'
-    site = page_html('<link rel="stylesheet" href="/fonts/fuentes.css">', mode_js=mode_js,
+    import shutil
+    for f in ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest']:
+        shutil.copy(os.path.join(ICONOS, f), os.path.join(SITIO, f))
+    shutil.copytree(os.path.join(ICONOS, 'compartir'), os.path.join(SITIO, 'compartir'), dirs_exist_ok=True)
+    site = page_html('<link rel="stylesheet" href="/fonts/fuentes.css">', extra_head=SITE_HEAD, mode_js=mode_js,
                      extra_body='<script>' + api_js + '</script>\n')
     assert 'fonts.googleapis' not in site and 'fonts.gstatic' not in site
     open(os.path.join(SITIO, 'index.html'), 'w', encoding='utf8').write(site)
