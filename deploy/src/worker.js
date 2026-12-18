@@ -35,7 +35,7 @@ const SECURITY_HEADERS = {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self' https://cloudflareinsights.com https://api.github.com https://raw.githubusercontent.com",
+    "connect-src 'self' https://cloudflareinsights.com https://api.github.com https://raw.githubusercontent.com https://api.osv.dev",
     "frame-src https://challenges.cloudflare.com",
     "frame-ancestors 'none'",
     "base-uri 'none'",

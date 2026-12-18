@@ -65,8 +65,8 @@ Abre Ojito en http://localhost:8787 con una base local. Sin token, GitHub da 60 
 
 La página primero busca lo guardado, después revisa desde el navegador con las consultas de cada
 persona y solo si no alcanzan usa el servidor. Para eso la política de contenido (en
-`src/worker.js` y `sitio/_headers`) ya deja que el navegador hable con api.github.com y
-raw.githubusercontent.com, y `npm run sitio` copia la versión para publicar de `app/sitio/`
+`src/worker.js` y `sitio/_headers`) ya deja que el navegador hable con api.github.com,
+raw.githubusercontent.com y api.osv.dev (la señal de paquetes marcados como malware), y `npm run sitio` copia la versión para publicar de `app/sitio/`
 con sus fuentes.
 
 ## Qué tiene que cambiar en la página (lo hace la tarea del artefacto)
