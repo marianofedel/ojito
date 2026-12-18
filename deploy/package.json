@@ -1,0 +1,15 @@
+{
+  "name": "ojito-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sitio": "mkdir -p public && cp ../app/sitio/index.html public/index.html && cp -r ../app/sitio/fonts public/ && cp sitio/_headers public/_headers",
+    "dev": "npm run sitio && wrangler dev",
+    "db:local": "wrangler d1 migrations apply ojito --local",
+    "test": "node tests/worker.test.mjs",
+    "revisar": "npm run sitio && wrangler deploy --dry-run --outdir .salida"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

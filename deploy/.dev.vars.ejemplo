@@ -1,0 +1,6 @@
+# Copiá este archivo como .dev.vars para probar en tu compu. .dev.vars no se sube al repo.
+ENTORNO=local
+# Claves de prueba oficiales de Turnstile: siempre aprueban.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Opcional: un token de solo lectura de repos públicos. Sin token, GitHub da 60 consultas por hora.
+GITHUB_TOKEN=

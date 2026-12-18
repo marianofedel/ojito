@@ -1,0 +1,44 @@
+// Ojito · configuración del Worker (propuesta, nada de esto está creado todavía).
+// Lo marcado PROPUESTA son las opciones sugeridas del checklist; cambialas si decidís otra cosa.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ojito", // PROPUESTA: un Worker nuevo, aparte de "marianofedel" y "hiddn"
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+
+  // El sitio (HTML, CSS, fuentes) se sirve como archivos estáticos.
+  // El Worker solo atiende /api/*; el resto lo responde Cloudflare directo, sin gastar CPU.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Base de datos con los resultados guardados (sin datos de quién pide).
+  // El id lo da `npx wrangler d1 create ojito`; hasta entonces queda este marcador.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ojito",
+      "database_id": "4065c015-61c2-4ba8-b273-4d4f0a170492",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Una vez por día: borra los mails de pedidos con más de 30 días y los textos con más de 12 meses.
+  "triggers": { "crons": ["17 6 * * *"] },
+
+  "vars": {
+    "CACHE_HORAS": "24",        // un repo analizado hace menos de esto se responde desde la base
+    "MIN_RESTANTES": "60",      // si al token le quedan menos consultas, no se analiza nada nuevo hasta que GitHub renueve
+    "TURNSTILE_SITE_KEY": ""    // la clave pública del widget de Turnstile (no es secreta)
+  },
+  // Secretos (nunca en este archivo): GITHUB_TOKEN y TURNSTILE_SECRET, con `npx wrangler secret put`.
+
+  // PROPUESTA: el subdominio que elegiste. Al publicar, Cloudflare crea el DNS y el certificado.
+  "routes": [{ "pattern": "ojito.marianofedel.com.ar", "custom_domain": true }],
+
+  // Registros del Worker apagados: así Cloudflare no guarda datos de cada pedido.
+  "observability": { "enabled": false }
+}

@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+.salida/
+deploy/public/
+__pycache__/
+*.bat

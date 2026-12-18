@@ -1,0 +1,118 @@
+{
+ "no": [
+  [
+   "path",
+   "d=\"M44 9C24 6 9 20 9 39c0 18 14 32 32 32 19 0 31-15 30-33C70 21 57 10 44 9C41 8.6 38 8.1 35 7.7\" fill=\"none\" stroke=\"{{red}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 205.93px 626.78px; --h: 209.18px; --x: -209.18px;\""
+  ],
+  [
+   "path",
+   "d=\"M28 27L53 54\" fill=\"none\" stroke=\"{{red}}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 36.80px 120.39px; --h: 40.30px; --x: -40.30px;\""
+  ],
+  [
+   "path",
+   "d=\"M53 26L27 53\" fill=\"none\" stroke=\"{{red}}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 37.48px 122.45px; --h: 40.98px; --x: -40.98px;\""
+  ]
+ ],
+ "duda": [
+  [
+   "path",
+   "d=\"M44 9C24 6 9 20 9 39c0 18 14 32 32 32 19 0 31-15 30-33C70 21 57 10 44 9C41 8.6 38 8.1 35 7.7\" fill=\"none\" stroke=\"#A06F00\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 205.93px 626.78px; --h: 209.18px; --x: -209.18px;\""
+  ],
+  [
+   "path",
+   "d=\"M29 31c0-9 6-14 12-14 7 0 12 5 11 11-1 7-9 9-12 13-1 2-1 4-1 7\" fill=\"none\" stroke=\"#A06F00\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 63.70px 201.11px; --h: 67.20px; --x: -67.20px;\""
+  ],
+  [
+   "circle",
+   "cx=\"39\" cy=\"58\" r=\"3.4\" fill=\"#A06F00\" style=\"\""
+  ]
+ ],
+ "sin": [
+  [
+   "path",
+   "d=\"M44 9C24 6 9 20 9 39c0 18 14 32 32 32 19 0 31-15 30-33C70 21 57 10 44 9C41 8.6 38 8.1 35 7.7\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 205.93px 626.78px; --h: 209.18px; --x: -209.18px;\""
+  ],
+  [
+   "path",
+   "d=\"M25 41L36 52L57 26\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 48.98px 156.93px; --h: 52.48px; --x: -52.48px;\""
+  ]
+ ],
+ "oficial": [
+  [
+   "path",
+   "d=\"M44 9C24 6 9 20 9 39c0 18 14 32 32 32 19 0 31-15 30-33C70 21 57 10 44 9C41 8.6 38 8.1 35 7.7\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 205.93px 626.78px; --h: 209.18px; --x: -209.18px;\""
+  ],
+  [
+   "path",
+   "d=\"M42 16C28 14 16 24 16 39c0 13 11 25 25 25 14 0 24-11 24-25 0-13-9-22-25-23\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 155.46px 475.39px; --h: 158.71px; --x: -158.71px;\""
+  ],
+  [
+   "path",
+   "d=\"M28 40L37 49L54 29\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 38.98px 126.93px; --h: 42.48px; --x: -42.48px;\""
+  ]
+ ],
+ "alerta": [
+  [
+   "path",
+   "d=\"M44 9C24 6 9 20 9 39c0 18 14 32 32 32 19 0 31-15 30-33C70 21 57 10 44 9C41 8.6 38 8.1 35 7.7\" fill=\"none\" stroke=\"#A06F00\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 205.93px 626.78px; --h: 209.18px; --x: -209.18px;\""
+  ],
+  [
+   "path",
+   "d=\"M40 21c-.6 8 .6 17 0 25\" fill=\"none\" stroke=\"#A06F00\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 25.01px 85.04px; --h: 28.51px; --x: -28.51px;\""
+  ],
+  [
+   "circle",
+   "cx=\"40\" cy=\"57\" r=\"3.4\" fill=\"#A06F00\" style=\"\""
+  ]
+ ],
+ "parecido": [
+  [
+   "path",
+   "d=\"M44 9C24 6 9 20 9 39c0 18 14 32 32 32 19 0 31-15 30-33C70 21 57 10 44 9C41 8.6 38 8.1 35 7.7\" fill=\"none\" stroke=\"{{red}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 205.93px 626.78px; --h: 209.18px; --x: -209.18px;\""
+  ],
+  [
+   "path",
+   "d=\"M24 33c5-6 10 5 16 0s11-6 16 0\" fill=\"none\" stroke=\"{{red}}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 36.07px 118.22px; --h: 39.57px; --x: -39.57px;\""
+  ],
+  [
+   "path",
+   "d=\"M24 46c5-6 10 5 16 0s11-6 16 0\" fill=\"none\" stroke=\"{{red}}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 36.07px 118.22px; --h: 39.57px; --x: -39.57px;\""
+  ]
+ ],
+ "parcial": [
+  [
+   "path",
+   "d=\"M44 9C24 6 9 20 9 39c0 18 14 32 32 32 15 0 26-9 29-22\" fill=\"none\" stroke=\"{{muted}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 142.73px 437.20px; --h: 145.98px; --x: -145.98px;\""
+  ],
+  [
+   "circle",
+   "cx=\"28\" cy=\"40\" r=\"3.4\" fill=\"{{muted}}\" style=\"\""
+  ],
+  [
+   "circle",
+   "cx=\"40\" cy=\"40\" r=\"3.4\" fill=\"{{muted}}\" style=\"\""
+  ],
+  [
+   "circle",
+   "cx=\"52\" cy=\"40\" r=\"3.4\" fill=\"{{muted}}\" style=\"\""
+  ]
+ ],
+ "error": [
+  [
+   "path",
+   "d=\"M17 22C24 13 34 9 46 10\" fill=\"none\" stroke=\"{{muted}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 32.82px 107.47px; --h: 36.07px; --x: -36.07px;\""
+  ],
+  [
+   "path",
+   "d=\"M60 17c9 8 12 21 8 33\" fill=\"none\" stroke=\"{{muted}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 35.96px 116.88px; --h: 39.21px; --x: -39.21px;\""
+  ],
+  [
+   "path",
+   "d=\"M60 64C48 73 28 71 17 59\" fill=\"none\" stroke=\"{{muted}}\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 47.10px 150.31px; --h: 50.35px; --x: -50.35px;\""
+  ],
+  [
+   "path",
+   "d=\"M27 40h26\" fill=\"none\" stroke=\"{{muted}}\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"--d: 26.00px 88.00px; --h: 29.50px; --x: -29.50px;\""
+  ]
+ ]
+}

@@ -1,0 +1,101 @@
+:root {
+  /* Color: paleta Corrección */
+  --oj-bg: #F5F3EE;  /* Papel: fondo de toda la página */
+  --oj-surface: #FFFFFF;  /* Hoja: tarjetas, campos, encabezado y pie */
+  --oj-ink: #1C2150;  /* Tinta: texto, botón principal, foco */
+  --oj-muted: #5F5E5A;  /* Lápiz: texto secundario, ayudas */
+  --oj-line: #DAD6CC;  /* Renglón: bordes de tarjetas y divisores (decorativo) */
+  --oj-fieldLine: #8C8A84;  /* Borde de campos y controles: se tiene que ver (3:1) */
+  --oj-red: #C2362B;  /* Corrección: veredicto No conviene, señales graves */
+  --oj-redTint: #FCEBE8;  /* Fondo de chips y tiles graves */
+  --oj-hi: #E9C21C;  /* Resaltador: solo trazos y marcas, nunca texto ni fondo de texto largo */
+  --oj-hiTint: #FBEFB8;  /* Fondo de chips y tiles leves */
+  --oj-hiInk: #6A4E00;  /* Texto sobre hiTint */
+  --oj-ochre: #A06F00;  /* Duda: marca ? y títulos grandes de Hay dudas */
+  --oj-ochreInk: #8A6000;  /* Duda en texto chico (menos de 24 px) */
+  --oj-ochreTint: #FBF1D6;  /* Fondo de avisos de duda */
+  --oj-inkHover: #2E3674;  /* Botón principal al pasar el mouse */
+  --oj-inkPress: #11153A;  /* Botón principal al apretar */
+  --oj-redHover: #A92E24;  /* Botón rojo al pasar el mouse */
+  --oj-redPress: #8F261E;  /* Botón rojo al apretar */
+  --oj-wash: #E9E7E4;  /* Fondo de botón secundario y filas al pasar el mouse */
+  --oj-disabledBg: #E8E5DD;  /* Fondo de control deshabilitado */
+  --oj-disabledInk: #7A7873;  /* Texto de control deshabilitado */
+  /* Zona GitHub: solo en la tarjeta del repo */
+  --oj-ghInk: #1f2328;
+  --oj-ghMuted: #59636e;
+  --oj-ghLink: #0969da;
+  --oj-ghLine: #d1d9e0;
+  --oj-ghSubtle: #f6f8fa;
+  /* Espaciado, base 4 */
+  --oj-space-1: 4px;
+  --oj-space-2: 8px;
+  --oj-space-3: 12px;
+  --oj-space-4: 16px;
+  --oj-space-5: 20px;
+  --oj-space-6: 24px;
+  --oj-space-8: 32px;
+  --oj-space-10: 40px;
+  --oj-space-12: 48px;
+  --oj-space-16: 64px;
+  --oj-space-20: 80px;
+  /* Radios */
+  --oj-radius-sm: 8px;
+  --oj-radius-md: 12px;
+  --oj-radius-lg: 16px;
+  --oj-radius-xl: 24px;
+  --oj-radius-full: 999px;
+  /* Alturas de controles */
+  --oj-control-sm: 40px;
+  --oj-control-md: 44px;
+  --oj-control-lg: 52px;
+  --oj-control-field: 48px;
+  /* Íconos (Material Symbols Rounded) */
+  --oj-icon-sm: 16px;
+  --oj-icon-md: 20px;
+  --oj-icon-lg: 24px;
+  --oj-icon-xl: 32px;
+  /* Tipografía: Boletín */
+  --oj-font-display: 'Bitter', Georgia, serif;
+  --oj-font-text: 'Chivo', system-ui, sans-serif;
+  --oj-text-display: clamp(40px, 25.98px + 3.596vw, 72px);  /* Título de Inicio */
+  --oj-leading-display: 1.05;
+  --oj-text-title: clamp(36px, 27.24px + 2.247vw, 56px);  /* Veredicto y título de cada página (h1) */
+  --oj-leading-title: 1.05;
+  --oj-text-h2: clamp(24px, 22.25px + 0.449vw, 28px);  /* Título de sección */
+  --oj-leading-h2: 1.2;
+  --oj-text-h3: clamp(20px, 19.12px + 0.225vw, 22px);  /* Título de panel o tarjeta grande */
+  --oj-leading-h3: 1.25;
+  --oj-text-grade: clamp(28px, 26.25px + 0.449vw, 32px);  /* Número dentro del círculo dibujado */
+  --oj-leading-grade: 1.0;
+  --oj-text-lead: clamp(18px, 17.12px + 0.225vw, 20px);  /* Bajada debajo del título */
+  --oj-leading-lead: 1.5;
+  --oj-text-bodyLg: 18px;  /* Título de señal, pasos de Qué hacer */
+  --oj-leading-bodyLg: 1.5;
+  --oj-text-body: 16px;  /* Texto corrido, campos, botones */
+  --oj-leading-body: 1.5;
+  --oj-text-small: 14px;  /* Datos, pie, ayudas de campo */
+  --oj-leading-small: 1.45;
+  --oj-text-label: 13px;  /* Chips de gravedad y etiquetas */
+  --oj-leading-label: 1.2;
+  /* Página */
+  --oj-container: 1136px;
+  --oj-reading: 680px;
+  --oj-margin: 16px;
+  --oj-gutter: 16px;
+  --oj-section-gap: 32px;
+  /* Movimiento */
+  --oj-motion-fast: 150ms;
+  --oj-motion-ui: 250ms;
+  --oj-motion-draw: 750ms;
+  --oj-motion-ease: cubic-bezier(.65,.05,.3,1);
+  --oj-motion-easeOut: cubic-bezier(.2,.7,.2,1);
+  --oj-shadow-overlay: 0 24px 60px rgba(28,33,80,.25);
+  --oj-focus: 2px solid var(--oj-ink);
+  --oj-focus-offset: 3px;
+}
+@media (min-width: 600px) { :root { --oj-margin: 24px; } }
+@media (min-width: 900px) { :root { --oj-margin: 40px; --oj-gutter: 24px; --oj-section-gap: 40px; } }
+@media (min-width: 1200px) { :root { --oj-margin: 72px; --oj-gutter: 32px; } }
+@media (max-width: 899px) { :root { --oj-control-sm: 44px; } }
+@media (prefers-reduced-motion: reduce) { :root { --oj-motion-fast: 0ms; --oj-motion-ui: 0ms; --oj-motion-draw: 0ms; } }
