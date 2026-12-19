@@ -32,7 +32,7 @@
   "vars": {
     "CACHE_HORAS": "24",        // un repo analizado hace menos de esto se responde desde la base
     "MIN_RESTANTES": "60",      // si al token le quedan menos consultas, no se analiza nada nuevo hasta que GitHub renueve
-    "TURNSTILE_SITE_KEY": ""    // la clave pública del widget de Turnstile (no es secreta)
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG25Pk7JtXEfE6HB"    // la clave pública del widget de Turnstile (no es secreta); la página la trae puesta desde app/build.py
   },
   // Secretos (nunca en este archivo): GITHUB_TOKEN y TURNSTILE_SECRET, con `npx wrangler secret put`.
 

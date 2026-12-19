@@ -141,7 +141,7 @@ print('ojito.html', round(len(page.encode()) / 1024), 'KB ·', len(icons), 'íco
 
 # 2) sitio/: la versión para publicar en el Worker (deploy/). Consulta al servidor de Ojito
 #    (/api/analizar), usa Turnstile y sirve las fuentes desde el propio sitio.
-#    Uso: python3 build.py --sitio   (TURNSTILE_SITE_KEY=... para la clave real)
+#    Uso: python3 build.py --sitio   (usa la clave real de Turnstile; TURNSTILE_SITE_KEY=1x00000000000000000000AA para probar fuera del subdominio)
 import sys
 if '--sitio' in sys.argv:
     import urllib.request
@@ -163,7 +163,7 @@ if '--sitio' in sys.argv:
     css = re.sub(r'/\*.*?\*/\s*', '', css, flags=re.S)
     open(os.path.join(FONTS, 'fuentes.css'), 'w', encoding='utf8').write(css)
     api_js = rd(OJ, 'deploy', 'cliente', 'ojito-api.js')
-    key = os.environ.get('TURNSTILE_SITE_KEY', '1x00000000000000000000AA')  # clave de prueba oficial: siempre aprueba
+    key = os.environ.get('TURNSTILE_SITE_KEY', '0x4AAAAAAG25Pk7JtXEfE6HB')  # clave pública del widget de ojito.marianofedel.com.ar (modo invisible)
     mode_js = 'window.OJ_MODE=' + json.dumps({'server': True, 'turnstileKey': key}) + ';'
     import shutil
     for f in ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest']:

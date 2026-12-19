@@ -37,8 +37,8 @@ se tocó en tus cuentas.
    marianofedel.com.ar verificado para enviar, por si Ojito tiene que mandar correos.
 2. Crear la cuenta de GitHub de Ojito con esa casilla.
 3. En esa cuenta, crear un token *fine-grained* de solo lectura de repos públicos, con vencimiento.
-4. En Cloudflare, crear un widget de Turnstile para ojito.marianofedel.com.ar. La clave pública va en
-   `TURNSTILE_SITE_KEY` y la secreta como secreto.
+4. Widget de Turnstile creado el 19 de diciembre (modo invisible, ojito.marianofedel.com.ar). La clave pública
+   (0x4AAAAAAG25Pk7JtXEfE6HB) ya está en la página y en `TURNSTILE_SITE_KEY`; la secreta se carga como secreto.
 5. Desde esta carpeta, en tu compu (cada comando te pide entrar a Cloudflare la primera vez):
    - `npm install`
    - La base ya está creada y con sus tablas; su id ya está en `wrangler.jsonc`. Si corrés

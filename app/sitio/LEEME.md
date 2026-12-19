@@ -4,7 +4,7 @@ La arma `python3 build.py --sitio` desde app/. Es la misma página que ojito.htm
 
 - El análisis lo hace el servidor de Ojito (`/api/analizar` de deploy/src/worker.js, con la cuenta de GitHub de Ojito). La página ya no llama a GitHub.
 - Las fuentes (Bitter, Chivo y Material Symbols) se sirven desde `/fonts/`, porque la política de contenido del sitio no deja cargar Google Fonts.
-- Turnstile en modo invisible: solo aparece si Cloudflare duda. Por defecto usa la clave de prueba oficial (siempre aprueba). Para publicar: `TURNSTILE_SITE_KEY=<clave pública> python3 build.py --sitio`.
+- Turnstile en modo invisible: solo aparece si Cloudflare duda. Usa la clave pública del widget de ojito.marianofedel.com.ar (0x4AAAAAAG25Pk7JtXEfE6HB), que solo funciona en ese subdominio. Para probar en otra dirección: `TURNSTILE_SITE_KEY=1x00000000000000000000AA python3 build.py --sitio` (clave de prueba oficial, siempre aprueba).
 
 Si el resultado viene guardado (analizado hace menos de 24 h), arriba se ve "Revisado el …".
 
