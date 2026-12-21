@@ -49,3 +49,7 @@ Corren en `generadores/pizarron/run.sh` (pizarron.py → tableros.py → correcc
 - **Inicio en celular:** "Antes de bajar un repo," en 32 en una línea y "echale un ojito." en 46 coral; "¿No tenés uno? Probá con un ejemplo"; la línea legal en dos renglones: "Ojito es una ayuda, no una garantía." / "Al usarlo aceptás los Términos."
 - **Vuelta de GitHub:** mismo diseño que el resultado buscado desde Inicio, con la cuenta en el encabezado, el aviso de consultas arriba y la nota de que no se guarda abajo.
 - **Si ya lo ejecutaste:** en la app tiene que armarse con la información real de cada caso (qué señal salió y qué hacer con ella), no una pantalla igual para todos.
+
+## Corrección del 21/12 a la tarde (Mariano, pasada a la app, sin cambiar los tableros todavía)
+- **Encabezado:** el ojo vuelve a la izquierda. Escritorio: ojo · píldora Ya analizados / Cómo funciona | a la derecha, buscador y "Entrar con GitHub" (con la cuenta: "Con tu GitHub" + Salir; entre 900 y 1099 de ancho, solo el logo de GitHub + Salir). Celular: ojo | a la derecha, lupa (en resultados), "Entrar" o "Tu GitHub ▾" y el menú hamburguesa al final, que abre Ya analizados y Cómo funciona hacia la derecha.
+- **Pie en escritorio:** una sola línea: ojo chico y "© 2026 Mariano Fedel · marianofedel.com.ar" a la izquierda, Cómo funciona · Términos · Privacidad a la derecha. En celular sigue en tres líneas centradas.

@@ -14,9 +14,9 @@ Ojito es un proyecto de Mariano Fedel, con domicilio en La Plata, provincia de B
 
 Ojito no está afiliado a GitHub ni tiene su aval. GitHub es una marca de GitHub, Inc.
 
-### 2. Aceptación
+### 2. Cuándo se aplican estos términos
 
-Para usar Ojito no necesitás crear una cuenta ni darnos tus datos. Al pegar un enlace y revisar un repo, aceptás estos términos y la \[Política de privacidad\]. Si querés usar tu cuenta de GitHub, además te pedimos que lo aceptes marcando una casilla antes (apartado 6). Si no estás de acuerdo, no uses el sitio.
+Para usar Ojito no necesitás crear una cuenta ni darnos tus datos. Estos términos y la \[Política de privacidad\] están enlazados debajo del campo donde pegás el repo, para que los puedas leer antes de la primera revisión, y los podés guardar o imprimir cuando quieras. Te pedimos que los aceptes de forma expresa, marcando una casilla, solo cuando hace falta: antes de usar tu cuenta de GitHub (apartado 6) y antes de mandarnos un pedido de revisión con tu mail.
 
 ### 3. El servicio
 

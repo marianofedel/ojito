@@ -538,3 +538,62 @@ details.tech[open]>summary>.ms:last-child{transform:rotate(180deg)}
   .ghok .chips{justify-content:center}
   .ghok>p{max-width:560px}
 }
+
+/* Inicio (21 dic, corrección): textos de abajo del buscador agrupados por cercanía.
+   1) Del campo: la ayuda y "Probá con un ejemplo" en una fila pegada al campo.
+   2) Cómo revisa Ojito: una tarjeta con las dos promesas y las consultas que quedan.
+   3) La aclaración legal, aparte y más chica. */
+.hintrow{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;padding:0 4px 0 22px}
+.hero .field .hintrow .hint{text-align:left}
+.hintrow .exlink{min-height:40px;font-size:15px}
+.hintrow .exlink .lg{display:none}.hintrow .exlink .sm{display:inline}
+.hero .form{gap:10px}
+.hero #exs{justify-content:flex-start;padding-left:22px}
+.hinfo{width:100%;max-width:700px;margin-top:6px;text-align:left;background:var(--oj-surface);border:1px solid var(--oj-line);border-radius:var(--oj-radius-lg);display:flex;flex-direction:column}
+.hinfo .ticks{justify-content:flex-start;gap:8px;padding:14px 20px;color:var(--oj-ink)}
+.hinfo .ticks>span{padding:4px 12px 4px 8px;border-radius:var(--oj-radius-full);background:var(--oj-wash)}
+.hinfo .ticks .ms{font-size:18px;color:var(--oj-leaf)}
+.hstat{display:flex;align-items:flex-start;gap:8px;margin:0;padding:12px 20px 14px;border-top:1px solid var(--oj-line);color:var(--oj-muted)}
+.hstat .ms{font-size:20px;flex:none;margin-top:-1px;color:var(--oj-ink)}
+.hero .legal{margin-top:14px}
+@media(max-width:599px){
+  .hintrow{flex-direction:column;align-items:center;padding:0}
+  .hero .field .hintrow .hint{text-align:center}
+  .hero #exs{justify-content:center;padding-left:0}
+  .hinfo .ticks{justify-content:center;padding:12px 14px}
+  .hstat{padding:12px 16px 14px}
+}
+
+/* Resultado (21 dic, corrección): columna de la derecha fija al bajar y Compartir en una fila */
+.resaside{display:flex;flex-direction:column;gap:12px}
+.resaside>h2{margin:0}
+.resaside>h2:not(:first-child){margin-top:20px}
+@media(min-width:900px){.resaside.pegada{position:sticky;top:24px}}
+.share{display:flex;gap:10px;margin-top:20px}
+.share .btn{flex:1;min-width:0}
+
+/* Encabezado y pie (21 dic, corrección): el ojo vuelve a la izquierda.
+   Escritorio: ojo · Ya analizados y Cómo funciona | a la derecha, buscador y GitHub.
+   Celular: ojo | a la derecha, lupa (en resultados), GitHub y el menú.
+   Pie en escritorio: una sola línea, con el ojo y la autoría a la izquierda y los enlaces a la derecha. */
+.hd{display:flex;align-items:center;gap:16px;position:relative}
+.brand{justify-self:auto;flex:none}
+.hdr{margin-left:auto;justify-self:auto}
+.burger{order:9}
+@media(min-width:900px){.hdr .hsearch,.hdr:has(.ghon) .hsearch{width:260px}.ghb .lg{display:inline}.ghb .sm{display:none}.ghon{padding:0 14px}.ghon .lbl{position:static;width:auto;height:auto;overflow:visible;clip:auto}}
+@media(min-width:1280px){.hdr .hsearch,.hdr:has(.ghon) .hsearch{width:300px}}
+@media(max-width:899px){
+  .hd{gap:8px}
+  .topnav{top:56px;left:auto;right:0}
+}
+@media(min-width:900px){
+  .fcol{flex-direction:row;justify-content:space-between;text-align:left;gap:12px 24px;padding:0 16px}
+  .fcol .feye{order:0}
+  .fcol p{order:1;margin-right:auto}
+  .fcol nav{order:2;justify-content:flex-end}
+}
+.topnav,.ghh,.brand{flex:none}
+.hdr{min-width:0}
+@media(min-width:900px){.hdr .hsearch,.hdr:has(.ghon) .hsearch{flex:0 1 260px;min-width:150px;width:auto}}
+@media(min-width:1280px){.hdr .hsearch,.hdr:has(.ghon) .hsearch{flex-basis:300px}}
+@media(min-width:900px) and (max-width:1099px){.ghon{padding:0 12px}.ghon .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}

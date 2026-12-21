@@ -130,7 +130,7 @@ async function ghRate() {
     if (!res.ok) return;
     const c = ((await res.json()).resources || {}).core;
     if (c && typeof c.remaining === 'number') ghSaveRate({ remaining: c.remaining, limit: c.limit, reset: c.reset * 1000 });
-    const el = $('#rl'); if (el && el.classList.contains('ghrl')) el.lastChild.textContent = ghLine(ghSes());
+    const el = $('#rl'); if (el && el.parentNode.classList.contains('ghrl')) el.textContent = ghLine(ghSes());
   } catch (e) { /* sin conexión: queda el texto general */ }
 }
 // Cuando se cumplen las 8 horas se borra solo, aunque la pestaña siga abierta.
@@ -434,11 +434,11 @@ function show(html, title) {
 // El campo ya muestra "github.com/": si pegan el enlace entero, se saca esa parte
 const stripGh = (v) => String(v || '').trim().replace(/^(git\+)?(https?:\/\/)?(www\.)?github\.com\//i, '');
 // Campo del repo: lo usan Inicio y las pantallas de error que dejan corregir el enlace.
-function urlField(prefill, err, bad, describedBy) {
+function urlField(prefill, err, bad, describedBy, side) {
   return `<div class="field">
             <label for="url">Repo de GitHub</label>
             <div class="pillrow${err || bad ? ' bad' : ''}"><div class="pill">${ms('link')}<span class="pre-t" aria-hidden="true">github.com/</span><input class="bare" id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" aria-describedby="${describedBy || 'urlhint'}${err ? ' urlerr' : ''}" value="${esc(stripGh(prefill))}"${err || bad ? ' aria-invalid="true"' : ''}></div><button class="btn" type="submit"><span class="lg">Revisar</span><span class="sm">Revisar el repo</span>${ms('arrow_forward')}</button></div>
-            <p class="small muted hint" id="urlhint">Escribí la cuenta y el repo, o pegá el enlace entero.</p>
+            <div class="hintrow"><p class="small muted hint" id="urlhint">Escribí la cuenta y el repo, o pegá el enlace entero.</p>${side || ''}</div>
             ${err ? `<p class="err" id="urlerr" role="alert">${ms('error')}<span>${esc(err)}</span></p>` : ''}
           </div>`;
 }
@@ -450,15 +450,16 @@ function viewHome(prefill = '', err = null) {
       <h1><span class="l1">Antes de bajar un repo,</span> <span class="acento">echale un ojito.</span></h1>
       <p class="lead">Pegá el enlace y te decimos, en palabras simples, si tiene señales de esconder algo dañino.</p>
       <form class="form" id="f" novalidate>
-        ${urlField(prefill, err)}
+        ${urlField(prefill, err, false, null, `<button class="exlink" type="button" id="exb" aria-expanded="false" aria-controls="exs"><span class="lg">¿No tenés uno a mano? Probá con un ejemplo</span><span class="sm">¿No tenés uno? Probá con un ejemplo</span>${ms('arrow_forward')}</button>`)}
+        <div class="chips" id="exs" hidden>${EXAMPLES.map((x) => `<button class="chip" type="button" data-try="${x}">${esc(x)}</button>`).join('')}</div>
       </form>
-      <p class="ticks small"><span>${ms('check')}Gratis y sin crear cuenta</span><span>${ms('check')}Para repos públicos</span></p>
-      <div><button class="exlink" type="button" id="exb" aria-expanded="false" aria-controls="exs"><span class="lg">¿No tenés uno a mano? Probá con un ejemplo</span><span class="sm">¿No tenés uno? Probá con un ejemplo</span>${ms('arrow_forward')}</button>
-        <div class="chips" id="exs" hidden style="margin-top:8px">${EXAMPLES.map((x) => `<button class="chip" type="button" data-try="${x}">${esc(x)}</button>`).join('')}</div></div>
-      ${ghSes() ? `<p class="small muted ghrl" id="rl">${ms('account_circle')}<span>${esc(ghLine(ghSes()))}</span></p>` : `<p class="small muted" id="rl">${esc(SERVER ? mixLine() : rateLine())}</p>`}
+      <section class="hinfo" aria-label="Cómo revisa Ojito">
+        <p class="ticks small"><span>${ms('check')}Gratis y sin crear cuenta</span><span>${ms('check')}Para repos públicos</span></p>
+        ${ghSes() ? `<p class="hstat small ghrl">${ms('account_circle')}<span id="rl">${esc(ghLine(ghSes()))}</span></p>` : `<p class="hstat small">${ms('speed')}<span id="rl">${esc(SERVER ? mixLine() : rateLine())}</span></p>`}
+      </section>
       ${EMBED ? `<div style="text-align:left;width:100%">${envBox()}</div>` : ''}
       ${err ? `<div style="text-align:left;width:100%">${exampleBox()}</div>` : ''}
-      <p class="small legal"><span>Ojito es una ayuda, no una garantía.</span><span>Al usarlo aceptás los <a href="#terminos">Términos</a>.</span></p>
+      <p class="small legal"><span>Ojito es una ayuda, no una garantía.</span><span>Antes de usarlo, leé los <a href="#terminos">Términos</a> y la <a href="#privacidad">Privacidad</a>.</span></p>
     </section>
   </div>`);
   if (err) $('#url').focus();
@@ -523,7 +524,7 @@ function viewResult(data, r, ctx) {
         ${techBox(data, r, ctx)}
         <p class="revline">${ms('flag')}<span>¿Creés que nos equivocamos? Escribinos a <a href="mailto:ojito@marianofedel.com.ar">ojito@marianofedel.com.ar</a> con el enlace de este resultado. Una persona lo va a mirar.</span></p>
       </div>
-      <aside>
+      <aside class="resaside">
         <h2 id="todo-h">Qué hacer ahora</h2>
         <section class="todo" aria-labelledby="todo-h"><ol>${todoFor(r, data).map(([i, x]) => `<li>${ms(i)}<span>${esc(x)}</span></li>`).join('')}</ol></section>
         ${showRan ? `<h2 class="h2i" id="ran-h">${ms('healing')}¿Ya lo ejecutaste?</h2><section class="ranbox${strong ? '' : ' soft'}" aria-labelledby="ran-h"><p>${strong ? 'Te decimos qué hacer paso a paso, sin vueltas.' : 'Si algo te quedó raro después de abrirlo, mirá qué hacer.'}</p><a class="btn sm${strong ? ' coral' : ' sec'}" href="#si-ya-lo-ejecutaste">Ver qué hacer</a></section>` : ''}
@@ -536,7 +537,15 @@ function viewResult(data, r, ctx) {
     ${SERVER && ctx.local && !ctx.gh && !ctx.saved ? `<p class="small muted read">${ms('computer', ' style="font-size:18px;vertical-align:-4px;margin-right:4px"')}Lo revisamos desde tu navegador, así que este resultado no se guarda en Ya analizados.</p>` : ''}
     <p class="small muted read">No bajamos ni ejecutamos el código, y no abrimos los programas para ver qué hacen. Por eso, aunque no encontremos señales, no podemos asegurar que un repo sea seguro. Si el repo cambia, el resultado también puede cambiar.</p>
   </div>`, title);
+  pegarAside(); setTimeout(pegarAside, 400);
 }
+// En escritorio, "Qué hacer ahora" y "Datos del repo" quedan fijos al bajar, si entran en la pantalla.
+function pegarAside() {
+  const a = $('.resaside'); if (!a) return;
+  a.classList.remove('pegada');
+  if (window.innerWidth >= 900 && a.offsetHeight + 48 <= window.innerHeight) a.classList.add('pegada');
+}
+window.addEventListener('resize', () => pegarAside());
 function sigCard(s) {
   const lab = { grave: ['error', 'Grave'], leve: ['help', 'Leve'], nota: ['info', 'Para saber'] }[s.sev];
   const w = s.where || {};
@@ -563,7 +572,10 @@ function dataCard(r, data) {
 function shareLink(full) { return location.href.split(/[?#]/)[0] + '?repo=' + encodeURIComponent(full); }
 function shareBox(full) {
   if (EMBED) return '';
-  return `<section class="box">${ms('share')}<div style="flex:1"><h3>Compartir este resultado</h3><p class="small muted">Quien abra el enlace va a ver la revisión hecha en ese momento.</p><div class="row" style="margin-top:10px"><input class="input" id="sharel" readonly value="${esc(shareLink(full))}" aria-label="Enlace para compartir"><button class="btn sec" type="button" data-copy>Copiar enlace</button></div></div></section>`;
+  // Una sola fila: copiar el enlace sin mostrarlo, o compartirlo con lo que ofrezca el sistema.
+  const link = esc(shareLink(full));
+  const nativo = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  return `<div class="share" role="group" aria-label="Compartir este resultado"><button class="btn sec" type="button" data-copy="${link}">${ms('link')}Copiar enlace</button>${nativo ? `<button class="btn sec" type="button" data-share="${link}" data-share-t="${esc(full)}">${ms('share')}Compartir</button>` : ''}</div>`;
 }
 function techBox(data, r, ctx) {
   const req = (data.requests || []);
@@ -967,6 +979,8 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { const m = $('#ghm'); if (e.key === 'Escape' && m && !m.hidden) { m.hidden = true; $('#ghtu').setAttribute('aria-expanded', 'false'); $('#ghtu').focus(); } });
 document.addEventListener('click', (e) => {
+  const sh = e.target.closest && e.target.closest('[data-share]');
+  if (sh) { e.preventDefault(); navigator.share({ title: `${sh.dataset.shareT} en Ojito`, url: sh.dataset.share }).catch(() => {}); return; }
   const t = e.target.closest('[data-try],[data-demo],[data-home],[data-copy],[data-back],.brand');
   if (!t) return;
   if (t.matches('[data-try]')) { e.preventDefault(); analyze(t.dataset.try); }
@@ -974,9 +988,9 @@ document.addEventListener('click', (e) => {
   else if (t.matches('[data-home]') || t.matches('.brand')) { e.preventDefault(); running++; const home = SERVER ? '/' : location.pathname; if (location.hash) history.pushState(null, '', home); try { history.replaceState(null, '', home); } catch (x) {} viewHome(); }
   else if (t.matches('[data-back]')) { e.preventDefault(); if (ghLegalBack && /^#(terminos|privacidad)$/.test(location.hash)) { ghLegalBack = false; location.hash = 'usar-mi-github'; } else if (lastView) { const v = lastView; lastView = null; history.pushState(null, '', location.pathname + location.search); app.innerHTML = v; window.scrollTo(0, 0); } else { history.pushState(null, '', location.pathname); viewHome(); } }
   else if (t.matches('[data-copy]')) {
-    const inp = $('#sharel'); const done = () => toast('Enlace copiado');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, () => { inp.select(); document.execCommand && document.execCommand('copy'); done(); });
-    else { inp.select(); document.execCommand('copy'); done(); }
+    const v = t.dataset.copy; const done = () => toast('Enlace copiado');
+    const viejo = () => { const ta = document.createElement('textarea'); ta.value = v; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) {} ta.remove(); done(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, viejo); else viejo();
   }
 });
 // Al ir a una página de texto desde un resultado, guardamos el resultado para volver.
@@ -1005,7 +1019,7 @@ async function checkRate() {
     if (!c || typeof c.remaining !== 'number') return;
     const fresh = { remaining: c.remaining, limit: c.limit, reset: c.reset * 1000 };
     if (SERVER) localRate = fresh; else lastRate = Object.assign({}, lastRate, fresh);
-    const el = $('#rl'); if (el && !el.classList.contains('ghrl')) el.textContent = SERVER ? mixLine() : rateLine();
+    const el = $('#rl'); if (el && !el.parentNode.classList.contains('ghrl')) el.textContent = SERVER ? mixLine() : rateLine();
   } catch (e) { /* sin conexión: se ve el texto general */ }
 }
 checkRate();
