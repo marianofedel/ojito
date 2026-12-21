@@ -2,9 +2,9 @@
 
 Ojito revisa si un repositorio público de GitHub tiene señales de ser malicioso, antes de que lo descargues o lo ejecutes. Es gratis, en español y no pide cuenta.
 
-Proyecto de portfolio de Mariano Fedel, hecho con un proceso completo de UX/UI. Va a vivir en ojito.marianofedel.com.ar.
+Proyecto de portfolio de Mariano Fedel, hecho con un proceso completo de UX/UI. Está publicado en ojito.marianofedel.com.ar.
 
-> **Todavía no es la versión final.** Los textos legales de `app/src/legal.txt` están detrás de la última versión de Privacidad, y el favicon, la página 404 y las pantallas de error se están diseñando.
+> Identidad actual: pizarrón (tiza sobre verde, desde el 21 de diciembre de 2026). Los tokens están en `design-system/tokens.css` y las notas para la app en `design-system/LEEME-pizarron.md`.
 
 ## Carpetas
 
