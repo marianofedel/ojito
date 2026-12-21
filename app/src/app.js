@@ -642,12 +642,11 @@ function viewError(kind, full, extra = {}) {
     if (kind === 'network') boxes = `<div class="box">${ms('wifi_off')}<div><h3>No perdiste el enlace</h3><p>Cuando vuelva la conexión, tocá Volver a intentar y seguimos con el mismo.</p></div></div>`;
   }
   const lim = kind === 'rate-limit' && !SERVER && renew(reset) ? `<p class="small muted">${esc(renew(reset))}</p>` : '';
-  show(`<div class="wrap stack">
-    <section class="verdict error">${m.svg}<div class="txt"><h1>${esc(t)}</h1><p class="lead" id="errlead">${esc(x)}</p>${lim}</div></section>
-    ${offer}
-    ${withForm ? `<form class="errform" id="f" novalidate>${urlField(extra.input != null ? extra.input : (full || ''), null, kind !== 'not-found', 'errlead urlhint')}</form>${exampleBox()}` : `<div class="chips">${btns}</div>`}
-    ${boxes}
-    ${errTech()}
+  const side = `${offer}${withForm ? exampleBox() : ''}${boxes}${errTech()}`;
+  show(`<div class="wrap stack errp">
+    <div class="cx errmain"><section class="verdict error">${m.svg}<div class="txt"><h1>${esc(t)}</h1><p class="lead" id="errlead">${esc(x)}</p>${lim}</div></section>
+    ${withForm ? `<form class="errform" id="f" novalidate>${urlField(extra.input != null ? extra.input : (full || ''), null, kind !== 'not-found', 'errlead urlhint')}</form>` : `<div class="chips">${btns}</div>`}</div>
+    <div class="cx errside">${side}</div>
   </div>`, t);
 }
 // Página que no existe.
@@ -681,8 +680,8 @@ async function viewAnalizados() {
   show(`<div class="wrap stack">
     <div class="stack" style="gap:10px"><h1>Ya analizados</h1><p class="lead read">Los últimos repos que alguien revisó con Ojito. Si el que buscás está acá, ya tenés el resultado.</p></div>
     ${SERVER ? '' : `<div class="box ochre">${ms('science')}<div><h3>En este prototipo la lista está vacía</h3><p>Ya analizados muestra lo que revisó el servidor de Ojito, y esta versión no tiene servidor. Así se ve el día del lanzamiento.</p></div></div>`}
-    <form class="errform" id="fa" role="search" novalidate><div class="field"><label for="aq">Buscar un repo</label><div class="row"><input class="input" id="aq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" value="${esc(anaQ)}"><button class="btn sec" type="submit">${ms('search')}Buscar</button></div></div></form>
-    <div class="chips" role="group" aria-label="Filtrar por resultado">${FILTROS.map(([k, n]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === anaF}">${esc(n)}</button>`).join('')}</div>
+    <div class="cx anabar"><form class="errform" id="fa" role="search" novalidate><div class="field"><label for="aq">Buscar un repo</label><div class="row"><input class="input" id="aq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" value="${esc(anaQ)}"><button class="btn sec" type="submit">${ms('search')}Buscar</button></div></div></form>
+    <div class="chips" role="group" aria-label="Filtrar por resultado">${FILTROS.map(([k, n]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === anaF}">${esc(n)}</button>`).join('')}</div></div>
     <div id="alist" aria-live="polite"><p class="muted">Buscando…</p></div>
     <div class="box">${ms('info')}<div><p>Los resultados se guardan para no repetir la revisión. Si un repo cambió, al abrirlo lo volvemos a revisar.</p></div></div>
   </div>`, 'Ya analizados');
@@ -746,7 +745,7 @@ function viewRan() {
     ['Cambiá tus claves de programador', 'Si en esa compu tenías claves de API, tokens o billeteras cripto, generá claves nuevas y anulá las viejas.'],
     ['Si es una compu del trabajo, avisá', 'Contale al área de sistemas qué ejecutaste y cuándo. Cuanto antes lo sepan, mejor.'],
   ];
-  show(`<div class="wrap stack"><div class="doc" style="gap:20px">
+  show(`<div class="wrap stack"><div class="doc ranp" style="gap:20px">
     <a class="back" href="#" data-back>${ms('arrow_back')}Volver</a>
     <div style="display:flex;gap:14px;align-items:flex-start">${ms('healing', ' style="font-size:36px;color:var(--oj-red);margin-top:4px"')}<h1>Si ya lo ejecutaste, hacé esto ahora</h1></div>
     <p class="lead">Seguí los pasos en orden. El primero es el más urgente, y los demás podés hacerlos con calma.</p>
@@ -758,11 +757,15 @@ function viewRan() {
 function viewLegal(key) {
   setBoard(3, key);
   const L = OJ.legal[key];
-  show(`<div class="wrap"><article class="doc">
+  const toc = [];
+  const body = L.html.replace(/<h2>([\s\S]*?)<\/h2>/g, (m, t) => { const id = `${key}-${toc.length + 1}`; toc.push([id, t.replace(/<[^>]+>/g, '')]); return `<h2 id="${id}" tabindex="-1">${t}</h2>`; });
+  show(`<div class="wrap legalp">
+    ${toc.length ? `<nav class="ltoc" aria-label="En esta página"><p class="small muted">En esta página</p><ol>${toc.map(([id, t]) => `<li><button type="button" data-toc="${id}">${esc(t)}</button></li>`).join('')}</ol></nav>` : ''}
+    <article class="doc">
     <a class="back" href="#" data-back>${ms('arrow_back')}Volver</a>
     <h1>${esc(L.title)}</h1>
     ${L.note ? `<div class="box ochre">${ms('draft')}<div><h3>Borrador</h3><p>${esc(L.note)}</p></div></div>` : ''}
-    ${L.html}
+    ${body}
   </article></div>`, L.title);
 }
 
@@ -773,17 +776,17 @@ function viewComo() {
   const res = [['no', 'No conviene bajarlo', 'Encontramos señales graves. Mejor buscá otra opción.'], ['duda', 'Hay dudas, revisalo antes', 'Encontramos señales leves. Miralas antes de decidir.'], ['sin', 'No encontramos señales de riesgo', 'No vimos nada raro. Es una ayuda, no una garantía.'], ['oficial', 'Es el repo oficial', 'Solo para cuentas verificadas o repos revisados a mano, sin señales graves.']];
   const que = [['article', 'README y sus enlaces'], ['folder_zip', 'Archivos de Releases'], ['folder', 'Lista de archivos del repo'], ['settings', 'Archivos de configuración'], ['history', 'Historial de cambios'], ['content_copy', 'Nombres parecidos a repos conocidos'], ['star', 'Ritmo de estrellas'], ['calendar_today', 'Fecha de creación del repo'], ['person', 'Antigüedad de la cuenta del autor']];
   show(`<div class="wrap"><article class="doc como">
-    <h1>Cómo le echamos un ojito a un repo</h1>
-    <p class="lead">Ojito mira lo que cualquiera puede ver de un repo público de GitHub y busca señales de que pueda hacerte daño. No baja ni ejecuta nada.</p>
-    <h2>En tres pasos</h2>
-    <ol class="steps">${pasos.map(([b, x]) => `<li><div><b>${esc(b)}</b>${esc(x)}</div></li>`).join('')}</ol>
-    <h2>Los cuatro resultados</h2>
-    <ul class="res">${res.map(([k, b, x]) => `<li>${mark(k, '').svg.replace(' role="img" aria-label=""', ' aria-hidden="true"')}<div><h3>${esc(b)}</h3><p>${esc(x)}</p></div></li>`).join('')}</ul>
-    <h2>Qué revisamos</h2>
-    <ul class="que">${que.map(([i, x]) => `<li>${ms(i)}<span>${esc(x)}</span></li>`).join('')}</ul>
-    <div class="box">${ms('menu_book')}<div><h3>De dónde salen las señales</h3><p>Las señales salen de un catálogo fijo que armamos con ayuda de IA, a partir de casos publicados por equipos de seguridad e investigadores. Son las mismas para todos los repos: no cambian de un análisis a otro.</p></div></div>
-    <div class="box">${ms('do_not_disturb_on')}<div><h3>Lo que no hacemos</h3><p>No bajamos ni ejecutamos el código, no te pedimos que inicies sesión y no miramos repos privados.</p></div></div>
-    <div><button class="btn" type="button" data-home>Revisar un repo${ms('arrow_forward')}</button></div>
+    <div class="cx chead"><h1>Cómo le echamos un ojito a un repo</h1>
+    <p class="lead">Ojito mira lo que cualquiera puede ver de un repo público de GitHub y busca señales de que pueda hacerte daño. No baja ni ejecuta nada.</p></div>
+    <div class="cx"><h2>En tres pasos</h2>
+    <ol class="steps">${pasos.map(([b, x]) => `<li><div><b>${esc(b)}</b>${esc(x)}</div></li>`).join('')}</ol></div>
+    <div class="cx"><h2>Los cuatro resultados</h2>
+    <ul class="res">${res.map(([k, b, x]) => `<li>${mark(k, '').svg.replace(' role="img" aria-label=""', ' aria-hidden="true"')}<div><h3>${esc(b)}</h3><p>${esc(x)}</p></div></li>`).join('')}</ul></div>
+    <div class="cx ccols"><div class="cx"><h2>Qué revisamos</h2>
+    <ul class="que">${que.map(([i, x]) => `<li>${ms(i)}<span>${esc(x)}</span></li>`).join('')}</ul></div>
+    <div class="cx cboxes"><div class="box">${ms('menu_book')}<div><h3>De dónde salen las señales</h3><p>Las señales salen de un catálogo fijo que armamos con ayuda de IA, a partir de casos publicados por equipos de seguridad e investigadores. Son las mismas para todos los repos: no cambian de un análisis a otro.</p></div></div>
+    <div class="box">${ms('do_not_disturb_on')}<div><h3>Lo que no hacemos</h3><p>No bajamos ni ejecutamos el código, no te pedimos que inicies sesión y no miramos repos privados.</p></div></div></div></div>
+    <div class="ccta"><button class="btn" type="button" data-home>Revisar un repo${ms('arrow_forward')}</button></div>
   </article></div>`, 'Cómo funciona');
 }
 
@@ -979,6 +982,8 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { const m = $('#ghm'); if (e.key === 'Escape' && m && !m.hidden) { m.hidden = true; $('#ghtu').setAttribute('aria-expanded', 'false'); $('#ghtu').focus(); } });
 document.addEventListener('click', (e) => {
+  const tc = e.target.closest && e.target.closest('[data-toc]');
+  if (tc) { const h = document.getElementById(tc.dataset.toc); if (h) { h.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); } return; }
   const sh = e.target.closest && e.target.closest('[data-share]');
   if (sh) { e.preventDefault(); navigator.share({ title: `${sh.dataset.shareT} en Ojito`, url: sh.dataset.share }).catch(() => {}); return; }
   const t = e.target.closest('[data-try],[data-demo],[data-home],[data-copy],[data-back],.brand');
