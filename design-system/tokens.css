@@ -1,26 +1,40 @@
 :root {
-  /* Color: paleta Corrección */
-  --oj-bg: #F5F3EE;  /* Papel: fondo de toda la página */
-  --oj-surface: #FFFFFF;  /* Hoja: tarjetas, campos, encabezado y pie */
-  --oj-ink: #1C2150;  /* Tinta: texto, botón principal, foco */
-  --oj-muted: #5F5E5A;  /* Lápiz: texto secundario, ayudas */
-  --oj-line: #DAD6CC;  /* Renglón: bordes de tarjetas y divisores (decorativo) */
-  --oj-fieldLine: #8C8A84;  /* Borde de campos y controles: se tiene que ver (3:1) */
-  --oj-red: #C2362B;  /* Corrección: veredicto No conviene, señales graves */
-  --oj-redTint: #FCEBE8;  /* Fondo de chips y tiles graves */
-  --oj-hi: #E9C21C;  /* Resaltador: solo trazos y marcas, nunca texto ni fondo de texto largo */
-  --oj-hiTint: #FBEFB8;  /* Fondo de chips y tiles leves */
-  --oj-hiInk: #6A4E00;  /* Texto sobre hiTint */
-  --oj-ochre: #A06F00;  /* Duda: marca ? y títulos grandes de Hay dudas */
-  --oj-ochreInk: #8A6000;  /* Duda en texto chico (menos de 24 px) */
-  --oj-ochreTint: #FBF1D6;  /* Fondo de avisos de duda */
-  --oj-inkHover: #2E3674;  /* Botón principal al pasar el mouse */
-  --oj-inkPress: #11153A;  /* Botón principal al apretar */
-  --oj-redHover: #A92E24;  /* Botón rojo al pasar el mouse */
-  --oj-redPress: #8F261E;  /* Botón rojo al apretar */
-  --oj-wash: #E9E7E4;  /* Fondo de botón secundario y filas al pasar el mouse */
-  --oj-disabledBg: #E8E5DD;  /* Fondo de control deshabilitado */
-  --oj-disabledInk: #7A7873;  /* Texto de control deshabilitado */
+  /* Color: paleta pizarrón */
+  --oj-bg: #1F4A3B;  /* Pizarrón liso: campos y fondo de respaldo cuando no hay degradé */
+  --oj-surface: #1A4234;  /* Panel: tarjetas, encabezado, pie y hojas */
+  --oj-ink: #F3F1E7;  /* Tiza blanca: texto, botón principal y foco */
+  --oj-muted: #CCD8CF;  /* Tiza gris: texto secundario, ayudas */
+  --oj-red: #FFB4A8;  /* Tiza coral: No conviene, Parece una copia, señales graves */
+  --oj-redTint: rgba(255,180,168,.14);  /* Fondo de chips y avisos graves */
+  --oj-hi: #F5D96B;  /* Tiza amarilla: trazos, tildes y marcas */
+  --oj-hiTint: rgba(245,217,107,.14);  /* Fondo de chips leves y del aviso de guardado */
+  --oj-hiInk: #F5D96B;  /* Texto sobre hiTint */
+  --oj-line: rgba(243,241,231,.24);  /* Bordes de tarjetas y divisores (decorativo) */
+  --oj-fieldLine: #9DB8A8;  /* Borde de campos y controles: se tiene que ver (3:1) */
+  --oj-ochre: #F6C27A;  /* Tiza naranja: marca ? y títulos de Hay dudas */
+  --oj-ochreInk: #F6C27A;  /* Duda en texto chico: ahora es la misma tiza naranja */
+  --oj-ochreTint: rgba(246,194,122,.14);  /* Fondo de avisos de duda */
+  --oj-inkHover: #FDFCF7;  /* Botón principal al pasar el mouse */
+  --oj-inkPress: #DCD8C8;  /* Botón principal al apretar */
+  --oj-redHover: #FFC7BE;  /* Botón coral al pasar el mouse */
+  --oj-redPress: #F4A092;  /* Botón coral al apretar */
+  --oj-wash: rgba(243,241,231,.08);  /* Fondo de botón secundario y filas al pasar el mouse */
+  --oj-disabledBg: rgba(243,241,231,.06);  /* Fondo de control deshabilitado */
+  --oj-disabledInk: #93A89B;  /* Texto de control deshabilitado */
+  --oj-link: #A8D4F7;  /* Nombre de repo fuera de la tarjeta de GitHub */
+  --oj-sky: #A8D4F7;  /* Tiza celeste: marca y título de Es el repo oficial */
+  --oj-leaf: #B5E3A0;  /* Tiza verde: marca y título de Sin señales y Guardado */
+  --oj-placeholder: #BCCDC2;  /* Texto de ejemplo dentro de los campos */
+  /* Fondos de pantalla: seis degradés */
+  --oj-board-1: radial-gradient(120% 900px at 16% 0, #275641 0%, rgba(39,86,65,0) 60%), radial-gradient(100% 760px at 94% 100%, #143326 0%, rgba(20,51,38,0) 62%), linear-gradient(168deg, #21503E 0%, #1D4636 52%, #183C2F 100%);  /* Mañana */
+  --oj-board-2: radial-gradient(120% 900px at 86% 0, #275641 0%, rgba(39,86,65,0) 60%), radial-gradient(100% 760px at 4% 100%, #143326 0%, rgba(20,51,38,0) 62%), linear-gradient(192deg, #21503E 0%, #1D4636 52%, #183C2F 100%);  /* Ventana */
+  --oj-board-3: radial-gradient(90% 760px at 50% 0, #275641 0%, rgba(39,86,65,0) 60%), radial-gradient(140% 700px at 50% 100%, #143326 0%, rgba(20,51,38,0) 62%), linear-gradient(180deg, #204E3D 0%, #1C4535 52%, #173A2D 100%);  /* Mediodía */
+  --oj-board-4: radial-gradient(80% 1100px at 0 38%, #275641 0%, rgba(39,86,65,0) 60%), radial-gradient(90% 1000px at 100% 72%, #132F24 0%, rgba(19,47,36,0) 62%), linear-gradient(100deg, #21503E 0%, #1C4535 52%, #173A2D 100%);  /* Tarde */
+  --oj-board-5: radial-gradient(120% 900px at 20% 0, #23554B 0%, rgba(35,85,75,0) 60%), radial-gradient(100% 760px at 90% 100%, #11302A 0%, rgba(17,48,42,0) 62%), linear-gradient(165deg, #1E4D43 0%, #1A453C 52%, #143830 100%);  /* Verde agua */
+  --oj-board-6: radial-gradient(120% 900px at 80% 0, #2B543D 0%, rgba(43,84,61,0) 60%), radial-gradient(100% 760px at 10% 100%, #142E21 0%, rgba(20,46,33,0) 62%), linear-gradient(195deg, #244B33 0%, #1F432E 52%, #1A3A28 100%);  /* Musgo */
+  --oj-board: var(--oj-board-1);
+  --oj-scrim: rgba(9,24,18,.66);
+  --oj-shadow-card: 0 18px 40px rgba(0,0,0,.30);
   /* Zona GitHub: solo en la tarjeta del repo */
   --oj-ghInk: #1f2328;
   --oj-ghMuted: #59636e;
@@ -90,7 +104,7 @@
   --oj-motion-draw: 750ms;
   --oj-motion-ease: cubic-bezier(.65,.05,.3,1);
   --oj-motion-easeOut: cubic-bezier(.2,.7,.2,1);
-  --oj-shadow-overlay: 0 24px 60px rgba(28,33,80,.25);
+  --oj-shadow-overlay: 0 24px 60px rgba(0,0,0,.42);
   --oj-focus: 2px solid var(--oj-ink);
   --oj-focus-offset: 3px;
 }

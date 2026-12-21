@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system de Ojito</title>
+<meta name="claude:search" content="Design system navegable de Ojito, una página que revisa repos públicos de GitHub antes de bajarlos. Tiene un menú con los tableros de marca, las piezas del sistema y todas las pantallas en escritorio y celular, con botones para pasar de una pantalla a la siguiente. Funciona como un prototipo cliqueable o una guía de estilo.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@400..900&family=Chivo:wght@400..800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=swap">
+<style>
+:root{color-scheme:dark;
+--bg:#1F4A3B;--surface:#1A4234;--ink:#F3F1E7;
+--muted:#CCD8CF;--line:rgba(243,241,231,.24);--red:#FFB4A8;
+--redTint:rgba(255,180,168,.14);--btn:#F3F1E7;--btnInk:#1F4A3B;--stage:rgba(9,24,18,.28);--hover:rgba(243,241,231,.08);
+--board:radial-gradient(120% 900px at 16% 0, #275641 0%, rgba(39,86,65,0) 60%), radial-gradient(100% 760px at 94% 100%, #143326 0%, rgba(20,51,38,0) 62%), linear-gradient(168deg, #21503E 0%, #1D4636 52%, #183C2F 100%);
+--fd:'Bitter',Georgia,serif;--ft:'Chivo',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--board);background-attachment:fixed;color:var(--ink);font:16px/1.55 var(--ft);overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:22px;line-height:1;display:inline-block;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;flex:none}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:6px}
+
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;min-height:61px;padding:8px clamp(16px,3vw,32px);background:var(--surface);border-bottom:1px solid var(--line)}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;margin-inline-end:auto}
+.marca img{width:36px;height:36px}
+.marca b{font:800 22px/1 var(--fd)}
+.marca span{font-size:15px;color:var(--muted)}
+.abrir{display:none;border:1px solid var(--line);background:var(--bg);border-radius:12px;width:44px;height:44px;align-items:center;justify-content:center;cursor:pointer}
+
+.wrap{display:grid;grid-template-columns:288px minmax(0,1fr);align-items:start}
+nav{position:sticky;top:61px;max-height:calc(100vh - 61px);overflow-y:auto;padding:20px 16px 40px clamp(16px,2vw,28px);border-right:1px solid var(--line)}
+nav h2{font:800 18px/1.2 var(--fd);margin:22px 8px 2px}
+nav h2:first-child{margin-top:4px}
+nav .desc{font-size:13px;line-height:1.4;color:var(--muted);margin:0 8px 6px}
+nav h3{font-size:14px;font-weight:700;color:var(--muted);margin:14px 8px 4px}
+nav ul{list-style:none;margin:0;padding:0}
+nav a{display:flex;gap:10px;align-items:baseline;padding:7px 8px;border-radius:10px;text-decoration:none;font-size:15px;line-height:1.35}
+nav a:hover{background:var(--hover)}
+nav a[aria-current=page]{background:var(--btn);color:var(--btnInk)}
+nav a small{font-size:13px;color:inherit;opacity:.7;font-variant-numeric:tabular-nums;min-width:20px}
+
+main{padding:0 clamp(16px,3vw,40px) 64px;display:flex;flex-direction:column;gap:16px}
+main>section{display:flex;flex-direction:column;gap:16px}
+main>section[hidden]{display:none}
+
+/* barra del tablero: lo que cambia va primero */
+.barra{position:sticky;top:61px;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.barra .nombre{display:flex;flex-direction:column;gap:2px;margin-inline-end:auto}
+.ruta{margin:0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.barra h1{margin:0;font:800 clamp(22px,2.6vw,30px)/1.15 var(--fd)}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.disp{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.disp button{border:0;background:none;border-radius:999px;min-height:38px;padding:0 14px;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:15px;color:var(--muted)}
+.disp button[aria-pressed=true]{background:var(--btn);color:var(--btnInk)}
+.disp[hidden],.chico[hidden],.flecha[hidden]{display:none}
+.chico{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:15px}
+.flecha{border:1px solid var(--line);background:var(--surface);border-radius:999px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.flecha:hover,.chico:hover{border-color:var(--ink)}
+.cuando{margin:0;font-size:17px;line-height:1.5;max-width:70ch}
+.cuando[hidden]{display:none}
+.cuando .tip{display:block;font-size:15px;color:var(--muted);margin-top:2px}
+.escena{background:var(--stage);border-radius:20px;padding:clamp(10px,2vw,24px);overflow:hidden}
+.escena.ancha{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.marco{margin:0 auto;position:relative;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px var(--line);background:#1F4A3B}
+.escena.ancha .marco{margin:0}
+.marco iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;display:block;background:#1F4A3B}
+.deslizar{margin:-6px 0 0;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.deslizar[hidden]{display:none}
+
+.pasos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.paso{display:flex;flex-direction:column;gap:2px;padding:14px 18px;border:1px solid var(--line);background:var(--surface);border-radius:16px;text-decoration:none;min-height:72px}
+.paso:hover{border-color:var(--ink)}
+.paso span{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.paso b{font:800 19px/1.25 var(--fd)}
+.paso.sig{text-align:end;align-items:flex-end;grid-column:2}
+.paso[hidden]{display:none}
+
+/* presentación */
+.pres{padding-top:32px;max-width:980px}
+.pres h1{margin:0;font:800 clamp(32px,4.4vw,48px)/1.08 var(--fd)}
+.pres .lead{margin:0;font-size:19px;max-width:62ch}
+.partes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:8px 0 0;padding:0;list-style:none}
+.partes a{display:flex;flex-direction:column;gap:8px;height:100%;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:18px;text-decoration:none}
+.partes a:hover{border-color:var(--ink)}
+.partes b{font:800 22px/1.2 var(--fd)}
+.partes p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.partes .ir{margin-top:auto;display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px}
+.uso{margin:0;padding:16px 20px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font-size:15px;line-height:1.55}
+.uso b{display:block;font-family:var(--fd);font-size:17px;margin-bottom:4px}
+.uso ul{margin:0;padding-left:20px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;background:var(--btn);color:var(--btnInk);text-decoration:none;font-weight:700;align-self:flex-start}
+.pie{font-size:14px;color:var(--muted);padding-top:8px;border-top:1px solid var(--line);margin:8px 0 0}
+
+@media(max-width:979px){
+ .wrap{grid-template-columns:minmax(0,1fr)}
+ .abrir{display:inline-flex}
+ nav{position:fixed;top:61px;left:0;bottom:0;width:min(320px,88vw);max-height:none;background:var(--surface);z-index:25;transform:translateX(-102%);visibility:hidden;transition:transform .25s ease,visibility .25s;box-shadow:0 0 40px rgba(0,0,0,.35)}
+ nav.abierto{transform:none;visibility:visible}
+ .marca span{display:none}
+ .partes{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+ .barra{position:static;padding-top:16px}
+ .ctrl{width:100%}
+ .ctrl .flechas{margin-inline-start:auto;display:flex;gap:8px}
+ .disp button .t{display:none}
+ .paso b{font-size:17px}
+}
+@media (prefers-reduced-motion: reduce){nav{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <button class="abrir" id="abrir" aria-label="Abrir el menú" aria-expanded="false" aria-controls="menu"><span class="ms">menu</span></button>
+ <a class="marca" href="#presentacion"><img src="logo.svg" alt=""><b>Ojito</b><span>Design system</span></a>
+</header>
+<div class="wrap">
+ <nav id="menu" aria-label="Partes del design system"></nav>
+ <main id="main">
+  <section class="pres" id="pres" hidden>
+   <h1>Ojito, de la marca a las pantallas</h1>
+   <p class="lead">Ojito es una página que revisa repos públicos de GitHub antes de que los bajes. Este design system muestra cómo se ve, con qué reglas se arma y cómo se recorre.</p>
+   <ul class="partes">
+    <li><a href="#marca-01"><b>Identidad visual</b><p>Cómo se nombra y cómo se ve Ojito: logo, animación, colores, letras, íconos y las marcas de cada resultado.</p><span class="ir">10 tableros<span class="ms">arrow_forward</span></span></a></li>
+    <li><a href="#sistema-01"><b>Sistema</b><p>Las reglas que repiten todas las pantallas: medidas, tamaños de letra, botones, campos, avisos y estados.</p><span class="ir">12 tableros<span class="ms">arrow_forward</span></span></a></li>
+    <li><a href="#inicio" id="ir-pantallas"><b>Pantallas</b><p>El sitio entero, en escritorio y en celular. Los botones de cada pantalla llevan a la que sigue.</p><span class="ir">30 pantallas<span class="ms">arrow_forward</span></span></a></li>
+   </ul>
+   <div class="uso"><b>Cómo recorrerlo</b><ul>
+    <li>El menú lleva a cualquier tablero o pantalla.</li>
+    <li>Anterior y Siguiente pasan al que sigue, también con las flechas del teclado.</li>
+    <li>En las pantallas, tocá los botones como si usaras la página. Si tocás en otro lado, se marcan los que llevan a alguna parte.</li>
+    <li>Se ve en versión de celular o de escritorio según tu pantalla. Podés cambiarla arriba de cada tablero.</li>
+   </ul></div>
+   <a class="btn" href="#marca-01">Empezar por la identidad visual <span class="ms">arrow_forward</span></a>
+  </section>
+  <section id="tablero" hidden>
+   <div class="barra">
+    <div class="nombre"><p class="ruta" id="ruta"></p><h1 id="titulo"></h1></div>
+    <div class="ctrl">
+     <div class="disp" id="disp" role="group" aria-label="Ver la versión de" hidden>
+      <button id="d-e" aria-pressed="true"><span class="ms">desktop_windows</span><span class="t">Escritorio</span></button>
+      <button id="d-c" aria-pressed="false"><span class="ms">smartphone</span><span class="t">Celular</span></button>
+     </div>
+     <button class="chico" id="real" hidden><span class="ms">zoom_in</span><span id="real-t">Ver en tamaño real</span></button>
+     <div class="flechas">
+      <a class="flecha" id="ant-b" href="#" aria-label="Anterior"><span class="ms">arrow_back</span></a>
+      <a class="flecha" id="sig-b" href="#" aria-label="Siguiente"><span class="ms">arrow_forward</span></a>
+     </div>
+    </div>
+   </div>
+   <p class="cuando" id="cuando" hidden></p>
+   <div class="escena" id="escena"><div class="marco" id="marco"><iframe id="frame" title=""></iframe></div></div>
+   <p class="deslizar" id="deslizar" hidden><span class="ms">swipe</span>Deslizá hacia el costado para ver todo el tablero.</p>
+   <div class="pasos">
+    <a class="paso ant" id="ant" href="#"><span><span class="ms">arrow_back</span>Anterior</span><b></b></a>
+    <a class="paso sig" id="sig" href="#"><span>Siguiente<span class="ms">arrow_forward</span></span><b></b></a>
+   </div>
+  </section>
+  <p class="pie">Ojito es un proyecto de diseño UX/UI de Mariano Fedel. Las pantallas son un diseño: los repos y los datos que aparecen son ejemplos.</p>
+ </main>
+</div>
+<script>
+{
+const R=/*RUTAS*/[];
+const INTRO={id:'presentacion',sec:'',grp:'',name:'Presentación',files:{},w:{},h:{}};
+const ALL=[INTRO,...R];
+const DESC={'Identidad visual':'Cómo se nombra y cómo se ve.','Sistema':'Las reglas que usan todas las pantallas.','Pantallas':'El sitio, en escritorio y celular.'};
+const $=i=>document.getElementById(i);
+const frame=$('frame'),marco=$('marco'),escena=$('escena');
+const auto=()=>innerWidth<700?'c':'e';
+const elegido=()=>{try{return sessionStorage.getItem('ojito-disp')}catch(e){return null}};
+let dev=elegido()||auto();
+let cur=null,real=false,contentH=0,porBoton=false,timer=0;
+
+// menú
+const sec=[];
+for(const r of R){let s=sec.find(x=>x.n===r.sec);if(!s)sec.push(s={n:r.sec,g:[],r:[]});s.r.push(r);let g=s.g.find(x=>x.n===r.grp);if(!g)s.g.push(g={n:r.grp,r:[]});g.r.push(r)}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('menu').innerHTML=`<ul><li><a href="#presentacion" data-id="presentacion">Presentación</a></li></ul>`+sec.map(s=>`<h2>${esc(s.n)}</h2>`+(DESC[s.n]?`<p class="desc">${esc(DESC[s.n])}</p>`:'')+s.g.map(g=>(g.n?`<h3>${esc(g.n)}</h3>`:'')+'<ul>'+g.r.map(r=>`<li><a href="#${r.id}" data-id="${r.id}">${r.num?`<small>${r.num}</small>`:''}${esc(r.name)}</a></li>`).join('')+'</ul>').join('')).join('');
+
+function parse(){
+ let h=(location.hash||'').slice(1);
+ if(h.endsWith('-celular'))h=h.slice(0,-8);
+ return ALL.find(x=>x.id===h)||INTRO;
+}
+function hashOf(r){return '#'+r.id+(r.files.c&&dev==='c'?'-celular':'')}
+function key(r){return r.files.u?'u':dev}
+
+function show(){
+ clearTimeout(timer);
+ const r=parse();cur=r;
+ const i=ALL.indexOf(r);
+ const esIntro=r===INTRO;
+ $('pres').hidden=!esIntro;$('tablero').hidden=esIntro;
+ for(const a of document.querySelectorAll('nav a')){a.href=a.dataset.id==='presentacion'?'#presentacion':hashOf(ALL.find(x=>x.id===a.dataset.id));if(a.dataset.id===r.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ $('ir-pantallas').href=hashOf(ALL.find(x=>x.id==='inicio'));
+ $('menu').classList.remove('abierto');$('abrir').setAttribute('aria-expanded','false');
+ if(esIntro){document.title='Design system de Ojito';frame.removeAttribute('src');porBoton=false;return}
+ const k=key(r);
+ const s=sec.find(x=>x.n===r.sec),j=s.r.indexOf(r)+1;
+ $('titulo').textContent=r.name;
+ $('ruta').textContent=[r.sec,r.grp,`${j} de ${s.r.length}`].filter(Boolean).join(' · ');
+ const c=$('cuando');
+ c.hidden=!r.cuando;
+ c.innerHTML=r.cuando?esc(r.cuando)+(j===1&&r.sec==='Pantallas'?'<span class="tip">Tocá los botones de la pantalla para pasar a la que sigue.</span>':''):'';
+ $('disp').hidden=!r.files.e;
+ $('d-e').setAttribute('aria-pressed',dev==='e');$('d-c').setAttribute('aria-pressed',dev==='c');
+ if(location.hash&&location.hash!==hashOf(r))history.replaceState(null,'',hashOf(r));
+ const p=ALL[i-1],n=ALL[i+1];
+ setPaso($('ant'),$('ant-b'),p);setPaso($('sig'),$('sig-b'),n);
+ contentH=r.h[k];
+ frame.title=r.name+(r.files.e?(dev==='c'?', celular':', escritorio'):'');
+ const src=r.files[k];
+ if(frame.getAttribute('src')!==src)frame.setAttribute('src',src);
+ document.title=r.name+' · Design system de Ojito';
+ fit();
+ if(r.id==='analizando'&&porBoton)timer=setTimeout(()=>{if(cur.id==='analizando'){porBoton=true;location.hash=hashOf(ALL.find(x=>x.id==='resultado'))}},3500);
+ else porBoton=false;
+}
+function setPaso(el,b,r){
+ el.hidden=!r;b.hidden=!r;if(!r)return;
+ const nom=r===INTRO?'Presentación':r.name;
+ el.href=b.href=hashOf(r);el.querySelector('b').textContent=nom;
+ b.setAttribute('aria-label',(el===$('ant')?'Anterior: ':'Siguiente: ')+nom);
+}
+const MIN=.5; // debajo de esto la letra no se lee: mejor deslizar
+function fit(){
+ if(!cur||cur===INTRO)return;
+ const k=key(cur);
+ const cs=getComputedStyle(escena);
+ const avail=escena.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+ const fluido=!!cur.fluid&&k==='c';
+ const w=fluido?Math.max(300,Math.min(cur.w[k],Math.floor(avail))):cur.w[k];
+ const ajuste=fluido?1:Math.min(1,avail/w);
+ const s=real?1:Math.max(ajuste,Math.min(MIN,1));
+ frame.style.width=w+'px';frame.style.height=contentH+'px';frame.style.transform=`scale(${s})`;
+ marco.style.width=(w*s)+'px';marco.style.height=(contentH*s)+'px';
+ const ancha=w*s>avail+1;
+ escena.classList.toggle('ancha',ancha);
+ $('deslizar').hidden=!ancha;
+ $('real').hidden=fluido||(ajuste>=.85&&!real);
+ $('real-t').textContent=real?'Ajustar a la pantalla':'Ver en tamaño real';
+ marco.dataset.s=s;
+}
+addEventListener('message',e=>{
+ if(e.source!==frame.contentWindow||!e.data||!e.data.ojito)return;
+ const d=e.data;
+ if(d.ojito==='h'&&typeof d.h==='number'&&d.h>0&&d.h<20000){contentH=Math.ceil(d.h);fit()}
+ else if(d.ojito==='go'&&typeof d.to==='string'){const r=ALL.find(x=>x.id===d.to);if(r){porBoton=true;location.hash=hashOf(r);scrollTo(0,0)}}
+ else if(d.ojito==='y'&&typeof d.y==='number'){const s=parseFloat(marco.dataset.s)||1;const off=($('tablero').querySelector('.barra').offsetHeight||0)+80;scrollTo({top:marco.getBoundingClientRect().top+scrollY+d.y*s-off,behavior:'smooth'})}
+});
+addEventListener('hashchange',()=>{show();if(!porBoton)scrollTo(0,0)});
+new ResizeObserver(fit).observe(escena);
+function setDev(d){dev=d;try{sessionStorage.setItem('ojito-disp',d)}catch(e){}if(cur&&cur.files.e)history.replaceState(null,'',hashOf(cur));show()}
+addEventListener('resize',()=>{if(elegido())return;const d=auto();if(d!==dev){dev=d;if(cur&&cur.files.e)history.replaceState(null,'',hashOf(cur));show()}});
+$('d-e').onclick=()=>setDev('e');$('d-c').onclick=()=>setDev('c');
+$('real').onclick=()=>{real=!real;fit()};
+$('abrir').onclick=()=>{const o=$('menu').classList.toggle('abierto');$('abrir').setAttribute('aria-expanded',o)};
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||/input|textarea|select/i.test(e.target.tagName))return;
+ if(cur===INTRO){if(e.key==='ArrowRight')location.hash='#marca-01';return}
+ if(e.key==='ArrowRight'&&!$('sig').hidden)location.hash=$('sig').getAttribute('href');
+ if(e.key==='ArrowLeft'&&!$('ant').hidden)location.hash=$('ant').getAttribute('href');
+ if(e.key==='Escape')$('menu').classList.remove('abierto');
+});
+show();
+}
+</script>
+</body>
+</html>

@@ -29,10 +29,10 @@ def general(path):
         d.text((80,y),l,font=C4(30),fill=MUTED);y+=44
     d.text((80,560),DOM,font=C7(24),fill=INK)
     im.convert('RGB').save(path,optimize=True);return im
-VERD=[('no-conviene','No conviene bajarlo','Encontramos señales que se usan para instalar programas que roban datos.'),
+VERD=[('no-conviene','No conviene bajarlo','Encontramos señales graves en este repo. Mirá cuáles antes de bajarlo.'),
 ('hay-dudas','Hay dudas, revisalo antes','Encontramos señales leves. Conviene mirarlas antes de bajarlo.'),
 ('sin-senales','No encontramos señales de riesgo','Ojito es una ayuda para decidir, no una garantía.'),
-('oficial','Es el repo oficial','Es de la cuenta verificada de la organización que lo publica.'),
+('oficial','Es el repo oficial','Es de la cuenta verificada de la organización que lo publica, y no encontramos señales graves.'),
 ('oficial-alerta','Es la cuenta oficial, pero encontramos algo raro','Los repos oficiales también pueden ser atacados. Mirá la señal antes de bajarlo.'),
 ('parece-copia','No conviene bajarlo: parece una copia','El nombre imita a un repo muy conocido y la cuenta es otra.'),
 ('incompleta','No pudimos revisar todo','Mirá qué parte falta antes de decidir.')]

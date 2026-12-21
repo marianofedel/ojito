@@ -153,7 +153,7 @@ def marca10():
     cards=''.join(col(f'<img src="/_blob/{BLOB[k]}" alt="Imagen para compartir: {t}" width="556" height="292" style="display: block; width: 556px; height: 292px; border-radius: 12px; border: 1px solid {{{{line}}}}">',D.cap(t),gap=8,w=556) for k,t in V)
     s2=D.sec('Una por resultado',row(cards,gap=24),'Cuando alguien comparte un resultado, la imagen muestra la marca y el título de ese resultado. El nombre del repo va en el texto que acompaña la imagen, así hay siete imágenes fijas y no hace falta armar una por repo.')
     tx=D.table(['Etiqueta','Qué dice'],[
-        ['Título de la página','Ojito · usuario/repo: No conviene bajarlo'],['Descripción','Encontramos señales que se usan para instalar programas que roban datos.'],['Imagen','La del resultado, 1200 × 630 px'],['Sitio','Ojito']],widths=['300px','auto'])
+        ['Título de la página','Ojito · usuario/repo: No conviene bajarlo'],['Descripción','Encontramos señales graves en este repo. Mirá cuáles antes de bajarlo.'],['Imagen','La del resultado, 1200 × 630 px'],['Sitio','Ojito']],widths=['300px','auto'])
     s3=D.sec('El texto que acompaña',tx,'Ejemplo para un resultado. En el inicio va el título del sitio y la frase de la imagen general.')
     return mboard('10','Imagen para compartir','Lo que aparece cuando alguien pega un enlace de Ojito en un chat o una red.',s1+s2+s3,2760)
 def build():

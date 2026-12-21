@@ -14,7 +14,7 @@
  *   POST /api/analizar          { repo, turnstile } → líneas NDJSON con el avance y el resultado
  *   GET  /api/resultado/:o/:r   → el último resultado guardado de ese repo
  *   GET  /api/analizados?q=     → lista para la página Ya analizados (máx. 30)
- *   POST /api/revision          { repo, mensaje, email, consiente, turnstile } → pedido de revisión
+ *   POST /api/revision          { repo, mensaje, email?, consiente, turnstile } → pedido de revisión (consiente solo si hay mail)
  *   todo lo demás               → archivos estáticos de ./public
  */
 import Engine from '../../app/src/engine.js';
@@ -233,11 +233,12 @@ async function revision(request, env) {
   const mensaje = String(body.mensaje || '').trim().slice(0, 2000);
   const email = String(body.email || '').trim().slice(0, 254);
   if (!mensaje) return json({ error: 'field', kind: 'mensaje' }, 400);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'field', kind: 'email' }, 400);
-  if (body.consiente !== true) return json({ error: 'field', kind: 'consiente' }, 400);
+  // El mail es optativo (Privacidad). Si lo dejan, hace falta la casilla de transferencia a EE.UU.
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'field', kind: 'email' }, 400);
+  if (email && body.consiente !== true) return json({ error: 'field', kind: 'consiente' }, 400);
   await env.DB.prepare(
-    'INSERT INTO pedidos_revision (repo, mensaje, email, consiente_transferencia, creado_en) VALUES (?, ?, ?, 1, ?)'
-  ).bind(key(parsed.owner, parsed.repo), mensaje, email, new Date().toISOString()).run();
+    'INSERT INTO pedidos_revision (repo, mensaje, email, consiente_transferencia, creado_en) VALUES (?, ?, ?, ?, ?)'
+  ).bind(key(parsed.owner, parsed.repo), mensaje, email || null, email ? 1 : 0, new Date().toISOString()).run();
   return json({ ok: true }, 201);
 }
 

@@ -1,30 +1,28 @@
-<!-- Copia de las secciones "Términos de uso" y "Política de privacidad" de proyectos/ojito/legales-ojito.md, hecha el 19 de diciembre de 2026. La fuente es ese archivo: para cambiar un texto, se cambia allá y se vuelve a copiar. -->
+<!-- Copia de las secciones "Términos de uso" y "Política de privacidad" de proyectos/ojito/legales-ojito.md, hecha el 21 de diciembre de 2026. La fuente es ese archivo: para cambiar un texto, se cambia allá y se vuelve a copiar. -->
 
 ## Términos de uso
 
-*Borrador revisado por una IA el 14 de diciembre de 2026. No reemplaza la revisión de un abogado matriculado. Sigue la estructura de los términos de UN/COVER. Lo que está entre corchetes falta completar.*
-
 **Términos de uso de Ojito**
 
-Última actualización: \[fecha de publicación\]
+Última actualización: 21 de diciembre de 2026
 
 Estos términos explican cómo funciona Ojito y qué podés esperar de él. Te pedimos que los leas con atención, sobre todo el apartado 4.
 
 ### 1. Quiénes somos
 
-Ojito es un proyecto de Mariano Fedel, con domicilio en La Plata, provincia de Buenos Aires, Argentina. Cuando estos términos dicen "Ojito" o "nosotros", hablan de él. Para cualquier consulta, escribinos a \[ojito@marianofedel.com.ar\].
+Ojito es un proyecto de Mariano Fedel, con domicilio en La Plata, provincia de Buenos Aires, Argentina. Cuando estos términos dicen "Ojito" o "nosotros", hablan de él. Para cualquier consulta, escribinos a ojito@marianofedel.com.ar.
 
 Ojito no está afiliado a GitHub ni tiene su aval. GitHub es una marca de GitHub, Inc.
 
 ### 2. Aceptación
 
-Para usar Ojito no necesitás crear una cuenta ni darnos tus datos. Al pegar un enlace y revisar un repo, aceptás estos términos y la \[Política de privacidad\]. Si querés usar tu cuenta de GitHub, además te pedimos que lo aceptes marcando una casilla antes (apartado 6). Si no estás de acuerdo, no uses el sitio.
+Para usar Ojito no necesitás crear una cuenta ni darnos tus datos. Al pegar un enlace y revisar un repo, aceptás estos términos y la \[Política de privacidad\]. Si no estás de acuerdo, no uses el sitio.
 
 ### 3. El servicio
 
 Ojito es un sitio gratuito que revisa repos públicos de GitHub y busca señales de que puedan hacer daño a quien los baje. No tiene publicidad ni compras.
 
-Para revisar un repo, Ojito consulta GitHub desde tu navegador, desde su propio servidor o con tu cuenta de GitHub si elegís usarla, y lee lo que cualquiera puede ver: el README y sus enlaces, los archivos de Releases, la lista de archivos, algunos archivos de configuración leídos como texto, el historial de cambios, el ritmo de estrellas, la fecha de creación del repo y la antigüedad de la cuenta del autor. No baja, no instala ni ejecuta el código, y no revisa repos privados.
+Para revisar un repo, Ojito consulta GitHub desde tu navegador o desde su propio servidor, y lee lo que cualquiera puede ver: el README y sus enlaces, los archivos de Releases, la lista de archivos, algunos archivos de configuración leídos como texto, el historial de cambios, el ritmo de estrellas, la fecha de creación del repo y la antigüedad de la cuenta del autor. No baja, no instala ni ejecuta el código, y no revisa repos privados.
 
 Si el repo usa paquetes de npm, Ojito también consulta OSV.dev, una base pública de problemas de seguridad en paquetes, para saber si alguno está marcado como malware.
 
@@ -44,18 +42,7 @@ Guardamos el resultado de cada repo revisado, con su fecha, y lo mostramos en Ya
 
 Cada resultado describe lo que encontramos en el repo en ese momento, con datos que cualquiera puede comprobar en GitHub, como la fecha en que se creó la cuenta. No es una acusación ni una opinión sobre la persona o la organización que lo publicó. Si el repo cambia, lo volvemos a revisar cuando alguien lo abre en Ojito.
 
-### 6. Usar tu cuenta de GitHub
-
-Podés usar tu propia cuenta de GitHub en cualquier momento, desde el botón "Usar mi GitHub" del encabezado, o cuando se terminan las consultas gratis. Es opcional: Ojito funciona igual sin ella.
-
-- **Qué hace.** Ojito usa el cupo de consultas de tu cuenta, que GitHub fija en hasta 5.000 por hora, para leer lo mismo que lee siempre: lo que es público. Ojito no le pide a GitHub ningún permiso, así que no puede ver tus repos privados, publicar ni cambiar nada en tu nombre. La pantalla de GitHub dice que la app podrá "actuar en tu nombre": es el texto que GitHub muestra para todas las apps.
-- **Cómo lo aceptás.** Antes de ir a GitHub te pedimos que marques una casilla para aceptar estos términos y la \[Política de privacidad\]. Si ya aceptaste en ese navegador y los textos no cambiaron, no te lo volvemos a pedir. Si cambian, te lo pedimos de nuevo.
-- **Cuánto dura.** El acceso queda solo en esa pestaña del navegador y se borra al cerrarla, cuando tocás Salir o a las 8 horas. Después, para seguir, lo volvés a pedir.
-- **Lo que ve GitHub.** Las consultas que se hacen con tu cuenta le llegan a GitHub como tuyas y cuentan en tu cupo. Para esas consultas también valen los términos de GitHub.
-- **Lo que no se guarda.** Los resultados que hagas con tu cuenta no se guardan en Ya analizados, igual que los que se hacen desde tu navegador.
-- **Cómo dejar de usarla.** Podés salir cuando quieras desde el encabezado. Para quitarle el acceso a Ojito del todo, andá a la configuración de tu cuenta de GitHub, en Aplicaciones (Settings > Applications > Authorized GitHub Apps).
-
-### 7. Si el repo es tuyo
+### 6. Si el repo es tuyo
 
 Si sos autor de un repo y creés que el resultado está mal, podés pedir una revisión desde la página del resultado o escribirnos. Una persona lo va a mirar y te vamos a responder en un plazo de 10 días hábiles. Si tenés razón, corregimos la señal para todos los repos y actualizamos el resultado.
 
@@ -63,7 +50,7 @@ Si lo que pedís es que corrijamos o borremos datos de tu cuenta que aparecen en
 
 Si el repo se borra o pasa a ser privado, sacamos su resultado de Ya analizados.
 
-### 8. Usos no permitidos
+### 7. Usos no permitidos
 
 No podés usar Ojito para:
 
@@ -76,53 +63,49 @@ No podés usar Ojito para:
 
 Para que el sitio funcione para todos, podemos limitar cuántas revisiones se piden en poco tiempo desde un mismo lugar.
 
-### 9. Propiedad intelectual de Ojito
+### 8. Propiedad intelectual de Ojito
 
 El nombre Ojito, el logo, el diseño del sitio, las marcas dibujadas y los textos del catálogo de señales son de Mariano Fedel. No podés usarlos sin permiso por escrito, salvo para citar o compartir un resultado con su enlace.
 
-### 10. Contenido de terceros
+### 9. Contenido de terceros
 
 Los repos, sus archivos, nombres y textos son de sus autores y se rigen por sus licencias. Ojito muestra solo fragmentos cortos, como una línea del README, para señalar dónde está una señal, como permite el artículo 10 de la Ley 11.723 para comentarios y críticas. Si sos titular de un contenido y querés que lo saquemos, escribinos.
 
 Los enlaces a GitHub y a las fuentes de cada señal llevan a sitios que no controlamos, con sus propios términos y políticas.
 
-### 11. Funcionamiento del sitio
+### 10. Funcionamiento del sitio
 
 Hacemos lo posible para que Ojito funcione siempre y para que el catálogo sea correcto, pero no podemos garantizarlo. Puede haber cortes, por ejemplo cuando GitHub no responde, y podemos cambiar o sacar funciones. Si decidimos cerrar Ojito, lo avisamos en el sitio con al menos 30 días de anticipación.
 
 Nada de estos términos limita los derechos que te dan la Ley 24.240 de Defensa del Consumidor y el Código Civil y Comercial, ni la responsabilidad que nos corresponde por ley. Si alguna parte de estos términos fuera contraria a esas leyes, esa parte no se aplica y el resto sigue valiendo.
 
-### 12. Cambios en estos términos
+### 11. Cambios en estos términos
 
 Si cambiamos estos términos, publicamos la versión nueva con su fecha. Si el cambio es importante, lo avisamos en el sitio al menos 15 días antes. Los cambios no se aplican hacia atrás.
 
-### 13. Ley aplicable y reclamos
+### 12. Ley aplicable y reclamos
 
 Estos términos se rigen por las leyes de Argentina. Si tenés un reclamo, podés escribirnos y te respondemos en un plazo de 10 días hábiles. También podés ir directo a los organismos de defensa del consumidor o a los tribunales de tu domicilio.
 
 ## Política de privacidad
 
-*Borrador revisado por una IA el 14 de diciembre de 2026. No reemplaza la revisión de un abogado matriculado. Sigue la estructura de la política de UN/COVER. Lo que está entre corchetes depende de cómo se construya Ojito y hay que completarlo antes de publicar.*
-
 **Política de privacidad de Ojito**
 
-Última actualización: \[fecha de publicación\]
+Última actualización: 21 de diciembre de 2026
 
 Esta política explica qué datos trata Ojito, para qué y qué podés hacer con ellos. Se rige por la Ley 25.326 de Protección de Datos Personales, su Decreto Reglamentario 1558/2001 y las normas de la Agencia de Acceso a la Información Pública.
 
-En pocas palabras: para revisar un repo no te pedimos ningún dato. Solo tratamos datos personales si nos pedís una revisión y dejás tu mail, y los datos públicos de las cuentas de GitHub que aparecen en los resultados. Si usás tu cuenta de GitHub, el acceso queda en tu navegador y nuestro servidor no lo guarda.
+En pocas palabras: para revisar un repo no te pedimos ningún dato. Solo tratamos datos personales si nos pedís una revisión y dejás tu mail, y los datos públicos de las cuentas de GitHub que aparecen en los resultados.
 
 ### 1. Responsable
 
-El responsable de los datos es Mariano Fedel, con domicilio en La Plata, provincia de Buenos Aires, Argentina. Para cualquier consulta sobre tus datos, escribinos a \[ojito@marianofedel.com.ar\]. \[Las bases de datos de Ojito están inscriptas en el Registro Nacional de Bases de Datos Personales con el número X. Completar después de inscribirlas.\]
+El responsable de los datos es Mariano Fedel, con domicilio en La Plata, provincia de Buenos Aires, Argentina. Para cualquier consulta sobre tus datos, escribinos a ojito@marianofedel.com.ar. La base de datos de Ojito está en trámite de inscripción en el Registro Nacional de Bases de Datos Personales. Cuando tengamos el número, lo sumamos acá.
 
 ### 2. Qué datos tratamos
 
 **Cuando revisás un repo.** Usamos el enlace que pegás para buscar el repo en GitHub. No te pedimos nombre, mail ni cuenta, y no guardamos quién pidió cada revisión. Ojito no guarda tu dirección IP: su servidor no la lee y no guardamos registros con ella. No usamos cookies. Para saber cuántas personas visitan el sitio usamos Cloudflare Web Analytics, que según Cloudflare no usa cookies ni sigue a cada persona: cuenta las visitas en conjunto.
 
-**Cuando usás tu cuenta de GitHub.** Al volver de GitHub, tu navegador recibe un código. El servidor de Ojito lo cambia por un acceso, te lo devuelve y no lo guarda. Ese acceso queda solo en esa pestaña y se borra al cerrarla, cuando tocás Salir o a las 8 horas. Ojito no le pide a GitHub tu perfil ni tu mail, y no guarda quién usó su cuenta ni qué revisó con ella.
-
-**Lo que queda en tu navegador.** Para no gastar consultas, Ojito guarda en tu navegador, no en su servidor, las revisiones que hiciste desde ahí durante 24 horas y algunos datos de GitHub que casi no cambian. Si aceptaste usar tu cuenta de GitHub, también guarda que aceptaste y qué versión de los textos, así no te lo pide de nuevo. No son cookies ni se mandan a nadie. Podés borrarlo cuando quieras desde la configuración de tu navegador, borrando los datos del sitio.
+**Lo que queda en tu navegador.** Para no gastar consultas, Ojito guarda en tu navegador, no en su servidor, las revisiones que hiciste desde ahí durante 24 horas y algunos datos de GitHub que casi no cambian. No son cookies ni se mandan a nadie. Podés borrarlo cuando quieras desde la configuración de tu navegador, borrando los datos del sitio.
 
 **Cuando pedís una revisión.** Guardamos qué opción elegiste, lo que escribiste y, si lo dejás, tu mail. El mail es opcional.
 
@@ -133,13 +116,12 @@ No pedimos ni tratamos datos sensibles.
 ### 3. Para qué los usamos
 
 - Para revisar el repo que pediste y mostrarte el resultado.
-- Para guardar ese resultado y mostrarlo en Ya analizados, así otras personas no repiten la revisión. Solo se guardan las revisiones que hace el servidor de Ojito con su propia cuenta, no las que se hacen desde tu navegador ni con tu cuenta de GitHub.
-- Para que puedas revisar con el cupo de tu cuenta de GitHub, si elegís usarla.
+- Para guardar ese resultado y mostrarlo en Ya analizados, así otras personas no repiten la revisión. Solo se guardan las revisiones que hace el servidor de Ojito con su propia cuenta, no las que se hacen desde tu navegador.
 - Para contar cuántas personas visitan el sitio, en conjunto, con Cloudflare Web Analytics.
 - Para leer tu pedido de revisión, corregir el catálogo si hace falta y, si dejaste tu mail, contarte qué decidimos.
 - Para limitar el uso y prevenir abusos, con el control de Cloudflare que se explica en el punto 5.
 
-**Por qué podemos tratarlos.** Tu mail y lo que escribís en un pedido de revisión, porque nos das tu consentimiento al enviarlo. Podés retirarlo cuando quieras y lo borramos. El acceso de tu cuenta de GitHub, porque nos das tu consentimiento con la casilla antes de usarla. Podés retirarlo saliendo desde el encabezado o quitándole el acceso a Ojito desde GitHub. Los datos de las cuentas de GitHub, porque salen de una fuente de acceso público, un caso en el que el artículo 5 de la Ley 25.326 no pide consentimiento. No vendemos datos y Ojito no tiene publicidad. Tu mail nunca se usa para mandarte novedades ni nada que no sea la respuesta a tu pedido.
+**Por qué podemos tratarlos.** Tu mail y lo que escribís en un pedido de revisión, porque nos das tu consentimiento al enviarlo. Podés retirarlo cuando quieras y lo borramos. Los datos de las cuentas de GitHub, porque salen de una fuente de acceso público, un caso en el que el artículo 5 de la Ley 25.326 no pide consentimiento. No vendemos datos y Ojito no tiene publicidad. Tu mail nunca se usa para mandarte novedades ni nada que no sea la respuesta a tu pedido.
 
 ### 4. Qué es público
 
@@ -149,15 +131,13 @@ Nunca es público quién pidió una revisión, los pedidos de revisión ni tu ma
 
 ### 5. Con quién compartimos datos
 
-Para revisar un repo, primero nos fijamos si Ojito ya lo revisó en las últimas 24 horas. Si es así, te mostramos ese resultado y nadie le consulta nada a GitHub. Si no, tu navegador le consulta a GitHub directamente y sin cuenta, como cuando entrás a su sitio: GitHub recibe esas consultas con tu dirección IP y las trata según su propia política de privacidad. Si a tu conexión ya no le quedan consultas, la revisión la hace el servidor de Ojito con su propia cuenta, y GitHub ve que la consulta viene de Ojito, no de vos. Antes de usar el servidor, un control de Cloudflare llamado Turnstile confirma que sos una persona, casi siempre sin que tengas que hacer nada. Para eso Cloudflare recibe directamente de tu navegador datos técnicos, como tu dirección IP y el tipo de navegador, y los usa para distinguir personas de programas automáticos y para mejorar esa detección. Lo explica en el [Anexo de privacidad de Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/) (en inglés). Ojito no le pasa tu dirección IP ni la guarda.
-
-Si usás tu cuenta de GitHub, tu navegador le hace las consultas a GitHub con tu acceso. GitHub las ve como tuyas y las trata según su propia política de privacidad.
+Para revisar un repo, primero nos fijamos si Ojito ya lo revisó en las últimas 24 horas. Si es así, te mostramos ese resultado y nadie le consulta nada a GitHub. Si no, tu navegador le consulta a GitHub directamente y sin cuenta, como cuando entrás a su sitio: GitHub recibe esas consultas con tu dirección IP y las trata según su propia política de privacidad. Si a tu conexión ya no le quedan consultas, la revisión la hace el servidor de Ojito con su propia cuenta, y GitHub ve que la consulta viene de Ojito, no de vos. Antes de usar el servidor, un control de Cloudflare llamado Turnstile confirma que sos una persona, casi siempre sin que tengas que hacer nada. Para eso Cloudflare recibe directamente de tu navegador datos técnicos, como tu dirección IP y el tipo de navegador, y los usa para distinguir personas de programas automáticos y para mejorar esa detección. Lo explica en el Anexo de privacidad de Turnstile, en cloudflare.com/turnstile-privacy-policy (en inglés). Ojito no le pasa tu dirección IP ni la guarda.
 
 Si el repo usa paquetes de npm, tu navegador le consulta directamente a OSV.dev, una base pública de Google sobre problemas de seguridad en paquetes, los nombres y las versiones de esos paquetes. OSV.dev recibe esa consulta con tu dirección IP y la trata según la política de privacidad de Google. Los nombres de los paquetes son públicos: salen del repo, no de vos.
 
 Para contar visitas usamos Cloudflare Web Analytics, que trata datos técnicos de la visita según la política de privacidad de Cloudflare.
 
-Usamos estos proveedores para que el sitio funcione: \[completar cuando se elija dónde se aloja Ojito, por ejemplo el servicio de hosting, la base de datos y el envío de mails\]. Las tipografías y los íconos \[se sirven desde nuestro propio servidor / desde Google Fonts. Confirmar al construir\].
+Usamos estos proveedores para que el sitio funcione: Cloudflare, para alojar el sitio y su base de datos, hacer el control de Turnstile, contar las visitas y reenviar los mails que llegan a ojito@, y Google, porque esos mails se leen y se responden desde Gmail. Las tipografías y los íconos se sirven desde el propio sitio de Ojito, sin pedirle nada a otros servidores.
 
 Los botones "Ver en GitHub" y los enlaces a las fuentes llevan a sitios con sus propias políticas.
 
@@ -165,20 +145,14 @@ Solo entregamos datos a otras personas si lo ordena un juez o lo exige la ley.
 
 ### 6. Transferencia internacional
 
-&#91;Opción A, consentimiento.\] Algunos de nuestros proveedores, \[nombres\], guardan datos en \[Estados Unidos\], un país que la normativa argentina no considera con un nivel de protección adecuado. Por eso, si dejás tu mail en un pedido de revisión, te pedimos que aceptes de forma expresa que se guarde allí. Si no querés, podés enviar el pedido sin mail.
-
-&#91;Opción B, cláusulas modelo.\] Nuestros proveedores en \[Estados Unidos\] firmaron con nosotros las cláusulas contractuales modelo aprobadas por la Agencia de Acceso a la Información Pública, que los obligan a cuidar tus datos como lo pide la ley argentina.
-
-&#91;Elegir una opción al construir y borrar la otra.\]
+Nuestros proveedores, Cloudflare y Google, pueden guardar datos en Estados Unidos, un país que la normativa argentina no considera con un nivel de protección adecuado. Por eso, si dejás tu mail en un pedido de revisión, te pedimos que aceptes de forma expresa que se guarde allí, con una casilla que aparece cuando escribís tu mail. Si no querés, podés enviar el pedido sin mail. Si nos escribís directo a ojito@, tu mail pasa por esos mismos proveedores.
 
 ### 7. Cuánto tiempo los conservamos
 
 - Los resultados de cada repo, mientras el repo siga siendo público. Si se borra o pasa a privado, lo sacamos de Ya analizados.
 - Tu mail, hasta que te respondemos, y como máximo 30 días desde que enviaste el pedido.
 - Lo que escribiste en el pedido de revisión, sin tu mail, 12 meses, para saber por qué cambiamos una señal.
-- El acceso de tu cuenta de GitHub, nada en nuestro servidor. En tu navegador dura como máximo 8 horas.
-- Lo que queda en tu navegador: las revisiones, 24 horas, y la aceptación de Usar mi GitHub, hasta que borres los datos del sitio.
-- &#91;Los registros técnicos, \[X\] días.\]
+- Lo que queda en tu navegador: las revisiones, 24 horas, o hasta que borres los datos del sitio.
 
 ### 8. Seguridad
 
@@ -186,7 +160,7 @@ Usamos conexiones cifradas y solo Mariano Fedel tiene acceso a los pedidos de re
 
 ### 9. Tus derechos
 
-Podés pedir acceso a tus datos, que los corrijamos, los actualicemos o los borremos, retirar tu consentimiento y saber si nuestras bases están inscriptas. Escribinos a \[ojito@marianofedel.com.ar\]. Respondemos los pedidos de acceso en 10 días corridos y el resto en 5 días hábiles. Podés pedir acceso gratis cada seis meses, salvo que tengas un interés legítimo para hacerlo antes (artículo 14, inciso 3, de la Ley 25.326).
+Podés pedir acceso a tus datos, que los corrijamos, los actualicemos o los borremos, retirar tu consentimiento y saber si nuestras bases están inscriptas. Escribinos a ojito@marianofedel.com.ar. Respondemos los pedidos de acceso en 10 días corridos y el resto en 5 días hábiles. Podés pedir acceso gratis cada seis meses, salvo que tengas un interés legítimo para hacerlo antes (artículo 14, inciso 3, de la Ley 25.326).
 
 Si publicaste un repo que aparece en Ojito, tenés los mismos derechos sobre los datos de tu cuenta que mostramos, y además podés pedir una revisión del resultado.
 

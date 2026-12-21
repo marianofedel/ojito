@@ -128,11 +128,18 @@ await test('Ya analizados lista y busca, y no muestra los ocultos', async () => 
   env.DB._db.prepare("UPDATE resultados SET oculto = 0").run();
 });
 
-await test('pedido de revisión: pide mail, mensaje y la casilla de consentimiento', async () => {
+await test('pedido de revisión: el mail es optativo; con mail pide la casilla de consentimiento', async () => {
   let res = await worker.fetch(post('/api/revision', { repo: 'github.com/acme/demo', mensaje: 'Es mío', email: 'a@b.co', turnstile: 't' }), env, ctxNew());
+  assert.equal(res.status, 400);
+  res = await worker.fetch(post('/api/revision', { repo: 'github.com/acme/demo', mensaje: 'Es mío', email: 'no-es-mail', consiente: true, turnstile: 't' }), env, ctxNew());
   assert.equal(res.status, 400);
   res = await worker.fetch(post('/api/revision', { repo: 'github.com/acme/demo', mensaje: 'Es mío', email: 'a@b.co', consiente: true, turnstile: 't' }), env, ctxNew());
   assert.equal(res.status, 201);
+  res = await worker.fetch(post('/api/revision', { repo: 'github.com/acme/demo', mensaje: 'Sin mail', turnstile: 't' }), env, ctxNew());
+  assert.equal(res.status, 201);
+  const sin = env.DB._db.prepare("SELECT email, consiente_transferencia FROM pedidos_revision WHERE mensaje = 'Sin mail'").get();
+  assert.equal(sin.email, null); assert.equal(sin.consiente_transferencia, 0);
+  env.DB._db.prepare("DELETE FROM pedidos_revision WHERE mensaje = 'Sin mail'").run();
 });
 
 await test('plazos: el mail se borra a los 30 días y el texto a los 12 meses', async () => {

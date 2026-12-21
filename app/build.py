@@ -11,15 +11,37 @@ styles = rd(HERE, 'src', 'styles.css')
 engine = rd(HERE, 'src', 'engine.js')
 app = rd(HERE, 'src', 'app.js')
 eye = json.load(open(os.path.join(HERE, 'src', 'eye.json')))
+# El ojo animado en tiza: trazo blanco tiza y el brillo de la pupila del color del panel (como en la Superficie).
+eye['anim'] = eye['anim'].replace('#1C2150', '#F3F1E7').replace('#FFFFFF', '#1A4234')
+# El ojo animado vive en el encabezado (corrección del 21 dic): una copia sin texto para lectores de pantalla.
+eye['head'] = eye['anim'].replace('class="eye-anim"', 'class="eye-anim hd-eye"', 1).replace('role="img" aria-label="Ojito está revisando el repo"', 'aria-hidden="true"', 1)
+pizarron_css = rd(OJ, 'design-system', 'pizarron.css')
+pizarron_svg = rd(OJ, 'design-system', 'pizarron-filtros.svg').strip()
+# Capa de fondo: nube y polvo de tiza, dos manchas de borrador y restos borrados (ocultos en Inicio).
+BORR = [('M4 14c14-10 22 8 36 0s22-10 36 0 22 8 36 0 22-10 36 0 16 6 18 2', 170, 24, 4, '3%', '22%', -8),
+        ('M8 20C8 6 36 4 36 21c0 12-16 15-16 30', 44, 74, 5, '90%', '36%', -3),
+        ('M4 12C40 6 90 6 146 10', 150, 20, 4, '5%', '62%', 2),
+        ('M6 32L24 50L64 8', 70, 60, 4, '92%', '76%', 7),
+        ('M62 8C30 4 6 20 6 44c0 22 22 38 50 38 30 0 50-17 48-40C102 20 82 8 52 10', 110, 90, 4, '84%', '6%', 12)]
+POLVO = ('<div class="oj-polvo" aria-hidden="true"><svg aria-hidden="true"><rect width="100%" height="100%" fill="#fff" filter="url(#nube)" opacity="0.20"></rect>'
+         '<rect width="100%" height="100%" fill="#fff" filter="url(#polvo)" opacity="0.26"></rect></svg>'
+         '<i class="mancha m1"></i><i class="mancha m2"></i>'
+         + ''.join(f'<svg class="borr" width="{int(w*1.3)}" height="{int(h*1.3)}" viewBox="0 0 {w} {h}" aria-hidden="true" style="left:{x};top:{y};width:{int(w*1.3)}px;height:{int(h*1.3)}px;transform:rotate({r}deg)">'
+                   f'<path d="{d}" fill="none" stroke="#F3F1E7" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"></path></svg>'
+                   for d, w, h, sw, x, y, r in BORR) + '</div>')
 demos = json.load(open(os.path.join(HERE, 'src', 'demos.json')))
 marks = json.load(open(os.path.join(OJ, 'gen', 'marks.json')))
 ring = json.load(open(os.path.join(OJ, 'gen', 'countring.json')))
 
-COL = {'red': '#C2362B', 'ink': '#1C2150', 'muted': '#5F5E5A', 'ochre': '#A06F00'}
+# Pizarrón (21 dic): las marcas van en tiza. #A06F00 era el ocre fijo de los dibujos viejos.
+COL = {'red': '#FFB4A8', 'ink': '#F3F1E7', 'muted': '#CCD8CF', 'ochre': '#F6C27A'}
 def fill(s):
     for k, v in COL.items(): s = s.replace('{{%s}}' % k, v)
-    return s
+    return s.replace('#A06F00', COL['ochre'])
 marks = {k: [[t, fill(a)] for t, a in v] for k, v in marks.items()}
+# Tizas nuevas del 21 dic: verde para Sin señales, celeste para Es el repo oficial.
+TIZA = {'sin': '#B5E3A0', 'oficial': '#A8D4F7'}
+marks = {k: [[t, a.replace(COL['ink'], TIZA[k]) if k in TIZA else a] for t, a in v] for k, v in marks.items()}
 
 # Textos legales: copia de legales-ojito.md (la fuente) en src/legal.txt, en markdown.
 raw = rd(HERE, 'src', 'legal.txt')
@@ -31,6 +53,15 @@ def section(start, end=None):
 def inline(t):
     """Markdown de una línea a HTML. Los corchetes de afuera (lo que falta completar) van resaltados;
     [Política de privacidad] y [Términos de uso] pasan a ser enlaces."""
+    # Enlaces en markdown [texto](https://…): se guardan aparte para que los corchetes no se lean como "falta completar".
+    links = []
+    def keep(m):
+        links.append((m.group(1), m.group(2))); return '\x00%d\x00' % (len(links) - 1)
+    t = re.sub(r'\[([^\[\]]+)\]\((https://[^)\s]+)\)', keep, t)
+    # Direcciones sueltas (https://…) también pasan a ser enlaces; el punto final no es parte de la dirección.
+    def bare(m):
+        u = m.group(0).rstrip('.,;:'); links.append((u, u)); return '\x00%d\x00' % (len(links) - 1) + m.group(0)[len(u):]
+    t = re.sub(r'https://[^\s)\]<]+', bare, t)
     t = t.replace('\\[', '[').replace('\\]', ']').replace('&#91;', '[').replace('&#93;', ']')
     t = html.escape(t, quote=False)
     t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t)
@@ -43,7 +74,8 @@ def inline(t):
         elif ch == ']' and depth:
             depth -= 1; out.append('</mark>' if depth == 0 else ']')
         else: out.append(ch)
-    return ''.join(out) + '</mark>' * (1 if depth else 0)
+    res = ''.join(out) + '</mark>' * (1 if depth else 0)
+    return re.sub('\x00(\\d+)\x00', lambda m: '<a href="%s" rel="noopener">%s</a>' % (html.escape(links[int(m.group(1))][1]), html.escape(links[int(m.group(1))][0], quote=False)), res)
 def parse(sec, title):
     out, ul, note = [], False, ''
     for ln in sec:
@@ -75,7 +107,7 @@ LEGAL = {
 src_all = app + engine
 icons = set(re.findall(r"ms\('([a-z_]+)'", src_all)) | set(re.findall(r"icon: '([a-z_]+)'", src_all))
 for v in [r"\['([a-z_]+)', '"]: icons |= set(re.findall(v, app))
-icons |= {'book', 'visibility', 'fork_right', 'star', 'history', 'folder', 'draft', 'link', 'calendar_today', 'person', 'flag', 'info', 'error', 'help', 'folder_open', 'science'}
+icons |= {'menu', 'search', 'link', 'check', 'data_object', 'expand_more', 'fact_check', 'open_in_new', 'arrow_forward', 'book', 'visibility', 'fork_right', 'star', 'history', 'folder', 'draft', 'link', 'calendar_today', 'person', 'flag', 'info', 'error', 'help', 'folder_open', 'science'}
 NOT_ICONS = {'no', 'sin', 'duda', 'alerta', 'oficial', 'parcial', 'parecido', 'terminos', 'privacidad'}
 icons = sorted(i for i in icons if re.fullmatch(r'[a-z_]+', i) and i not in NOT_ICONS)
 # Dos pedidos separados: con icon_names, Google recorta TODAS las familias del pedido a esas letras.
@@ -108,22 +140,29 @@ def page_html(fonts_head, extra_head='', extra_body='', mode_js=''):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ojito · Antes de bajar un repo, echale un ojito</title>
-<meta name="claude:search" content="Ojito revisa repos públicos de GitHub y busca señales de que puedan hacer daño, sin bajar ni ejecutar el código. Pegás el enlace de un repo y devuelve un veredicto dibujado a mano, las señales encontradas y qué hacer. Es un auditor o detector de repos maliciosos, con aspecto de hoja corregida por un docente.">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#F5F3EE">
+<meta name="claude:search" content="Ojito revisa repos públicos de GitHub y busca señales de que puedan hacer daño, sin bajar ni ejecutar el código. Pegás el enlace de un repo y devuelve un veredicto dibujado a mano, las señales encontradas y qué hacer. Es un auditor o detector de repos maliciosos, con aspecto de pizarrón, como las correcciones en tiza de un docente.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1F4A3B">
 {ICON_HEAD}{fonts_head}{extra_head}
 <style>
 {tokens}
 {styles}
+{pizarron_css}
 {chr(10).join(eye['kf']) if isinstance(eye['kf'], list) else eye['kf']}
 </style>
 </head>
-<body>
+<body data-board="1" data-pantalla="inicio">
+{pizarron_svg}
+{POLVO}
 <a class="sr" href="#app">Ir al contenido</a>
-<header class="top"><div class="wrap"><a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['logo']}<span>Ojito</span></a><span class="grow"></span><nav class="topnav" aria-label="Principal"><a href="#ya-analizados">Ya analizados</a><a href="#como-funciona">Cómo funciona</a></nav>{'' if mode_js else '<span class="small muted">Prototipo</span>'}</div></header>
+<header class="top"><div class="hd">
+<div class="hdl"><button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><span class="ms" aria-hidden="true">menu</span></button><a class="hlupa" href="#" data-home aria-label="Revisar otro repo"><span class="ms" aria-hidden="true">search</span></a><nav class="topnav" id="menu" aria-label="Principal"><a href="#ya-analizados">Ya analizados</a><a href="#como-funciona">Cómo funciona</a></nav></div>
+<a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['head']}</a>
+<div class="hdr"><form class="hsearch" id="hs" role="search" novalidate><label for="hsu" class="sr">Enlace de otro repo</label><span class="ms" aria-hidden="true">link</span><input id="hsu" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pegá el enlace de otro repo"><button type="submit" aria-label="Revisar"><span class="ms" aria-hidden="true">search</span></button></form>{'' if mode_js else '<span class="proto small muted">Prototipo</span>'}</div>
+</div></header>
 <main id="app" tabindex="-1"><div class="wrap"><p>Cargando Ojito…</p></div></main>
 {'<div id="ts" class="wrap" style="display:flex;justify-content:center"></div>' if mode_js else ''}
-<footer class="foot"><div class="wrap"><p class="muted" style="max-width:520px;margin:0">Ojito es una ayuda para decidir, no una garantía. Revisamos lo que se puede ver desde afuera del repo.</p><nav aria-label="Pie"><a href="#como-funciona">Cómo funciona</a><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a><a href="#si-ya-lo-ejecutaste">Si ya lo ejecutaste</a></nav></div></footer>
+<footer class="foot"><div class="wrap fcol"><span class="feye" aria-hidden="true">{eye['logo']}</span><p>© 2026 Mariano Fedel · <a href="https://marianofedel.com.ar" rel="noopener">marianofedel.com.ar</a></p><nav aria-label="Pie"><a href="#como-funciona">Cómo funciona</a><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a></nav></div></footer>
 <script>{mode_js}{data_js}</script>
 <script>{engine}</script>
 {extra_body}<script>{app}</script>

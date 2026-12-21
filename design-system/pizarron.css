@@ -1,0 +1,35 @@
+/* Pizarrón: textura de tiza. Requiere pizarron-filtros.svg pegado una vez al principio del <body>. */
+body { background: var(--oj-board); background-attachment: scroll; color: var(--oj-ink); }
+/* Capa de fondo: un div.oj-polvo como primer hijo de body (position: fixed o absolute, inset 0, z-index -1) */
+.oj-polvo { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.oj-polvo svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; }
+/* en esa capa: <rect width="100%" height="100%" fill="#fff" filter="url(#nube)" opacity=".20"/> y otra igual con filter="url(#polvo)" opacity=".26" */
+svg { filter: url(#tz); }
+header svg, footer svg { filter: url(#tzt); }
+h1, h2, h3, .num, .ms { filter: url(#tzt); }
+.gh svg, .gh h3, .gh .ms, .sinfx, .sinfx svg, .oj-polvo svg { filter: none; }
+.borr { filter: url(#tz) blur(1.6px); opacity: .09; }
+input::placeholder, textarea::placeholder { color: var(--oj-placeholder); }
+.gh { position: relative; box-shadow: var(--oj-shadow-card); }
+/* Cinta: dos span.sinfx dentro de .gh, ver Superficie (Resultado) */
+/* Cinta que se despega al pasar el mouse y se pega al tocarla */
+.cinta { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s; transform-origin: 20% 50%; cursor: pointer; }
+.cinta:hover { transform: rotate(var(--r,0deg)) translateY(-6px) rotate(-7deg) scaleY(.92); box-shadow: 0 8px 12px rgba(0,0,0,.28); }
+.cinta:active { transform: rotate(var(--r,0deg)); box-shadow: none; transition-duration: .12s; }
+/* Una línea siempre: botones, campos y buscadores */
+button { white-space: nowrap; }
+input { white-space: nowrap; text-overflow: ellipsis; }
+h1, h2, h3 { text-wrap: balance; } p, li, label { text-wrap: pretty; }
+/* CTA: sólido con sombra; secundario: sin fondo, borde de tiza de 2 por dentro */
+.cta { box-shadow: 0 8px 20px rgba(0,0,0,.28); }
+/* Casillas de términos y privacidad: cuadrado formal, sin grano */
+input[type=checkbox] { accent-color: #F3F1E7; color-scheme: light; filter: none; }
+/* Detalle de una señal: velo, hoja que sube y contenido que entra después */
+@keyframes ojVelo { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ojHoja { from { opacity: 0; transform: translateY(28px) scale(.985) } to { opacity: 1; transform: none } }
+@keyframes ojEntra { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+.ojvelo { animation: ojVelo .4s cubic-bezier(.2,.7,.2,1) both; }
+.ojhoja { animation: ojHoja .55s cubic-bezier(.2,.7,.2,1) .12s both; }
+.ojhoja > * { animation: ojEntra .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(.38s + var(--i, 0) * .08s); }
+@media (prefers-reduced-motion: reduce) { .cinta, .ojvelo, .ojhoja, .ojhoja > * { transition: none; animation: none; } }
+@media (forced-colors: active) { svg, h1, h2, h3, .num, .ms { filter: none; } }

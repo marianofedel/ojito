@@ -42,7 +42,8 @@ function keepSet(full, data, r) {
   }
 }
 const EMBED = (() => { try { return window.top !== window; } catch (e) { return true; } })();
-const COLORS = { red: '#C2362B', ink: '#1C2150', muted: '#5F5E5A', ochre: '#A06F00', hi: '#E9C21C' };
+// Pizarrón (21 dic): tiza sobre verde, mismos nombres que design-system/tokens.css
+const COLORS = { red: '#FFB4A8', ink: '#F3F1E7', muted: '#CCD8CF', ochre: '#F6C27A', hi: '#F5D96B' };
 const fecha = (iso) => iso ? new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const edad = (days) => days == null ? '' : days < 1 ? 'menos de un día' : days < 60 ? `${days} ${days === 1 ? 'día' : 'días'}` : days < 730 ? `${Math.round(days / 30.4)} meses` : `${Math.floor(days / 365)} años`;
 let lastRate = null, lastErr = null, running = 0;
@@ -132,8 +133,8 @@ function verdictText(r) {
     no: ['No conviene bajarlo', `Encontramos ${lista} en este repo.`],
     parecido: ['No conviene bajarlo: parece una copia', 'El nombre imita a un repo muy conocido y la cuenta es otra.'],
     duda: ['Hay dudas, revisalo antes', `Encontramos ${lista}. ${l === 1 ? 'Mirala' : 'Miralas'} antes de bajarlo.`],
-    alerta: ['Es la cuenta oficial, pero encontramos algo raro', 'Los repos oficiales también pueden ser atacados. Revisá la señal antes de bajarlo.'],
-    sin: ['No encontramos señales de riesgo', 'Ojito es una ayuda para decidir, no una garantía.'],
+    alerta: ['Oficial, pero con algo raro', 'Los repos oficiales también pueden ser atacados. Revisá la señal antes de bajarlo.'],
+    sin: ['Sin señales de riesgo', 'Ojito es una ayuda para decidir, no una garantía.'],
     oficial: ['Es el repo oficial', 'Es de la cuenta verificada de la organización que lo publica, y no encontramos señales graves.'],
     parcial: ['No pudimos revisar todo', (() => { const done = r.checks.filter((c) => c.state !== 'fail').length; return done <= 4
       ? `Solo pudimos hacer ${done} de las 9 revisiones. En esas no hay señales de riesgo, pero son muy pocas para sacar una conclusión.`
@@ -187,10 +188,13 @@ function demoChips() {
   return `<div class="chips" style="margin-top:12px">${OJ.demos.map((d, i) => `<button class="chip" type="button" data-demo="${i}">${ms(d.kind === 'real' ? 'folder_open' : 'science')}${esc(d.full)}</button>`).join('')}</div>`;
 }
 function exampleBox() {
-  return `<div class="box hi">${ms('lightbulb')}<div><h3>Así se ve un enlace que funciona</h3><p style="overflow-wrap:anywhere"><span style="background:#fff;border-radius:4px;padding:0 4px">github.com</span>/nombre-de-la-cuenta/nombre-del-repo</p><p class="small" style="margin-top:4px">Lo encontrás arriba de todo en la página del repo, en la barra del navegador.</p><button class="btn sm sec" type="button" data-try="${EXAMPLES[1]}" style="margin-top:10px">Probar con un ejemplo</button></div></div>`;
+  return `<div class="box hi">${ms('lightbulb')}<div><h3>Así se ve un enlace que funciona</h3><p style="overflow-wrap:anywhere"><span style="background:rgba(243,241,231,.16);border-radius:4px;padding:0 4px">github.com</span>/nombre-de-la-cuenta/nombre-del-repo</p><p class="small" style="margin-top:4px">Lo encontrás arriba de todo en la página del repo, en la barra del navegador.</p><button class="btn sm sec" type="button" data-try="${EXAMPLES[1]}" style="margin-top:10px">Probar con un ejemplo</button></div></div>`;
 }
 
-function ghCard(repo, account, tree) {
+// La tarjeta de GitHub queda blanca, pegada al pizarrón con dos cintas.
+const TAPE = '<span class="sinfx t1" aria-hidden="true"></span><span class="sinfx t2" aria-hidden="true"></span>';
+function ghCard(repo, account, tree) { return `<div class="ghw">${TAPE}${ghPaper(repo, account, tree)}</div>`; }
+function ghPaper(repo, account, tree) {
   if (!repo) return `<div class="gh" aria-hidden="true"><div class="ghhead"><div style="flex:1"><div class="skel" style="width:60%"></div></div></div><div class="ghbody"><div class="ghfiles" style="padding:12px 16px"><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:70%"></div></div></div></div>`;
   const verified = account && account.verified;
   let files = '';
@@ -232,6 +236,11 @@ function checkIcon(state) {
 const STATE_TXT = { wait: 'En espera', now: 'Revisando', ok: 'Listo', fail: 'No pudimos' };
 
 /* ------------------------------------------------------------ vistas */
+// Cada pantalla usa uno de los seis degradés del pizarrón (design-system/tokens.json, boardPorPantalla).
+// Los restos borrados del fondo no van en Inicio.
+function setBoard(n, pantalla) { document.body.dataset.board = String(n); document.body.dataset.pantalla = pantalla || ''; }
+const BOARD_VEREDICTO = { no: 2, parecido: 2, duda: 4, sin: 5, oficial: 3, alerta: 6, parcial: 4 };
+const BOARD_ERROR = { 'not-found': 5, 'rate-limit': 6, 'network': 3, 'github-down': 4, 'profile': 4, 'not-github': 4, 'other-host': 4, 'turnstile': 4 };
 function show(html, title) {
   app.innerHTML = html;
   document.title = title ? `${title} · Ojito` : 'Ojito · Antes de bajar un repo, echale un ojito';
@@ -245,34 +254,35 @@ const stripGh = (v) => String(v || '').trim().replace(/^(git\+)?(https?:\/\/)?(w
 function urlField(prefill, err, bad, describedBy) {
   return `<div class="field">
             <label for="url">Repo de GitHub</label>
-            <div class="row"><div class="input pre${err || bad ? ' bad' : ''}"><span class="pre-t" aria-hidden="true">github.com/</span><input class="bare" id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" aria-describedby="${describedBy || 'urlhint'}${err ? ' urlerr' : ''}" value="${esc(stripGh(prefill))}"${err || bad ? ' aria-invalid="true"' : ''}></div><button class="btn" type="submit">Revisar</button></div>
-            <p class="small muted" id="urlhint">Escribí la cuenta y el repo, o pegá el enlace entero.</p>
+            <div class="pillrow${err || bad ? ' bad' : ''}"><div class="pill">${ms('link')}<span class="pre-t" aria-hidden="true">github.com/</span><input class="bare" id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" aria-describedby="${describedBy || 'urlhint'}${err ? ' urlerr' : ''}" value="${esc(stripGh(prefill))}"${err || bad ? ' aria-invalid="true"' : ''}></div><button class="btn" type="submit"><span class="lg">Revisar</span><span class="sm">Revisar el repo</span>${ms('arrow_forward')}</button></div>
+            <p class="small muted hint" id="urlhint">Escribí la cuenta y el repo, o pegá el enlace entero.</p>
             ${err ? `<p class="err" id="urlerr" role="alert">${ms('error')}<span>${esc(err)}</span></p>` : ''}
           </div>`;
 }
 function viewHome(prefill = '', err = null) {
+  setBoard(1, 'inicio');
   prefill = stripGh(prefill);
   show(`<div class="wrap stack">
     <section class="hero">
-      <div>
-        <h1>Antes de bajar un repo, echale un ojito.</h1>
-        <form class="form" id="f" novalidate>
-          ${urlField(prefill, err)}
-          <p class="small muted">Gratis y sin crear cuenta · Para repos públicos de GitHub</p>
-          <div><p class="small" style="margin-bottom:8px;font-weight:700">Probá con un ejemplo</p><div class="chips">${EXAMPLES.map((x) => `<button class="chip" type="button" data-try="${x}">${esc(x)}</button>`).join('')}</div></div>
-          <p class="small muted" id="rl">${esc(SERVER ? mixLine() : rateLine())}</p>
-        </form>
-        ${EMBED ? `<div style="margin-top:20px">${envBox()}</div>` : ''}
-      </div>
-      <div class="eye" aria-hidden="true">${OJ.eye.anim}</div>
+      <h1><span class="l1">Antes de bajar un repo,</span> <span class="acento">echale un ojito.</span></h1>
+      <p class="lead">Pegá el enlace y te decimos, en palabras simples, si tiene señales de esconder algo dañino.</p>
+      <form class="form" id="f" novalidate>
+        ${urlField(prefill, err)}
+      </form>
+      <p class="ticks small"><span>${ms('check')}Gratis y sin crear cuenta</span><span>${ms('check')}Para repos públicos</span></p>
+      <div><button class="exlink" type="button" id="exb" aria-expanded="false" aria-controls="exs"><span class="lg">¿No tenés uno a mano? Probá con un ejemplo</span><span class="sm">¿No tenés uno? Probá con un ejemplo</span>${ms('arrow_forward')}</button>
+        <div class="chips" id="exs" hidden style="margin-top:8px">${EXAMPLES.map((x) => `<button class="chip" type="button" data-try="${x}">${esc(x)}</button>`).join('')}</div></div>
+      <p class="small muted" id="rl">${esc(SERVER ? mixLine() : rateLine())}</p>
+      ${EMBED ? `<div style="text-align:left;width:100%">${envBox()}</div>` : ''}
+      ${err ? `<div style="text-align:left;width:100%">${exampleBox()}</div>` : ''}
+      <p class="small legal"><span>Ojito es una ayuda, no una garantía.</span><span>Al usarlo aceptás los <a href="#terminos">Términos</a>.</span></p>
     </section>
-    ${err ? exampleBox() : ''}
-    <p class="small muted read">Ojito es una ayuda, no una garantía. Al usarlo aceptás los <a href="#terminos">Términos</a> y la <a href="#privacidad">Política de privacidad</a>.</p>
   </div>`);
   if (err) $('#url').focus();
 }
 
 function viewAnalyzing(full) {
+  setBoard(3, 'analizando');
   show(`<div class="wrap anal">
     <div class="stack" style="gap:24px">
       <div class="now"><div class="eye" aria-hidden="true">${OJ.eye.anim}</div><div style="display:flex;flex-direction:column;gap:8px"><h1 style="font-size:var(--oj-text-h2);line-height:1.15">Le estamos echando un ojito</h1><p class="muted">Revisamos el repo sin bajarlo ni ejecutarlo. Tarda unos segundos; podés quedarte en esta página.</p></div></div>
@@ -293,54 +303,61 @@ function setCheck(key, state) {
   li.querySelector('.st').textContent = STATE_TXT[state] || '';
 }
 
+let lastResult = null; // para que "Si ya lo ejecutaste" hable del repo que se acaba de revisar
 function viewResult(data, r, ctx) {
+  setBoard(BOARD_VEREDICTO[r.verdict] || 2, 'resultado');
   const [title, sub] = verdictText(r);
   const m = mark(r.verdict, 'Resultado: ' + title);
   let t = m.end;
-  const counts = [r.graves && `<span class="count">${ring(r.graves, COLORS.red, t)}${r.graves === 1 ? 'señal grave' : 'señales graves'}</span>`,
-    r.leves && `<span class="count">${ring(r.leves, COLORS.hi, t + 0.3)}${r.leves === 1 ? 'señal leve' : 'señales leves'}</span>`].filter(Boolean).join('');
+  const counts = [r.graves && `<span class="count">${ring(r.graves, COLORS.red, t)}${r.graves === 1 ? 'grave' : 'graves'}</span>`,
+    r.leves && `<span class="count">${ring(r.leves, COLORS.hi, t + 0.3)}${r.leves === 1 ? 'leve' : 'leves'}</span>`].filter(Boolean).join('');
   const strong = ['no', 'parecido', 'alerta'].includes(r.verdict);
-  // La tarjeta de "¿Ya lo ejecutaste?" va solo si hay riesgo, o si hay dudas sobre algo que se ejecuta.
+  // "¿Ya lo ejecutaste?" va solo si hay riesgo, o si hay dudas sobre algo que se ejecuta.
   const runnable = ['exe', 'command', 'command-own', 'readme-only-dl', 'danger-ext', 'password', 'npm-preinstall', 'npm-install', 'npm-postinstall', 'msbuild', 'vscode-task', 'ai-hook', 'suo', 'malicious-dep'];
   const showRan = strong || (r.verdict === 'duda' && r.signals.some((s) => runnable.includes(s.id)));
+  lastResult = showRan ? { full: data.repo.fullName || `${data.repo.owner}/${data.repo.name}`, verdict: r.verdict, signals: r.signals.filter((s) => s.sev === 'grave' || runnable.includes(s.id)) } : null;
   const repoUrl = /^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(data.repo.htmlUrl || '') ? data.repo.htmlUrl : `https://github.com/${encodeURIComponent(data.repo.owner)}/${encodeURIComponent(data.repo.name)}`;
   const sigs = r.signals.map((s) => sigCard(s)).join('');
   const notes = r.notes.map((s) => sigCard(Object.assign({ sev: 'nota' }, s))).join('');
-  // El veredicto va primero; abajo, el bloque que imita a GitHub (decisión de Mariano, 18 dic).
+  // Veredicto arriba; abajo, el repo como se ve en GitHub; después, lo encontrado y qué hacer (correcciones del 21 dic).
   show(`<div class="wrap stack">
     ${ctx.demo ? `<div class="box ochre">${ms('science')}<div><h3>Esto es un ejemplo</h3><p>${esc(ctx.demo)}</p></div></div>` : ''}
-    <section class="verdict ${r.verdict}">${m.svg}<div class="txt"><h1>${esc(title)}</h1><p class="lead">${esc(sub)}</p>${counts ? `<div class="counts">${counts}</div>` : ''}</div></section>
+    <section class="verdict ${r.verdict}">${m.svg}<div class="txt"><h1>${esc(title)}</h1><p class="lead">${esc(sub)}</p></div>${counts ? `<div class="counts">${counts}</div>` : ''}</section>
     ${ctx.saved ? `<div class="box">${ms('history')}<div><h3>Revisado el ${esc(fechaCorta(ctx.saved))}</h3><p>Te mostramos lo que encontramos ese día, así no hace falta volver a consultar GitHub. Pasadas 24 horas, lo revisamos de nuevo.${ctx.old ? ' Tiene más de un día porque por esta hora Ojito ya no tiene consultas a GitHub. Volvé más tarde para ver uno nuevo.' : ''}</p></div></div>` : ''}
-    ${ghCard(data.repo, data.account, data.tree)}
-    <div class="grid2">
-      <section class="todo" aria-labelledby="todo-h"><h2 id="todo-h">Qué hacer ahora</h2><ol>${todoFor(r, data).map(([i, x]) => `<li>${ms(i)}<span>${esc(x)}</span></li>`).join('')}</ol></section>
-      <div class="stack" style="gap:16px">
-        ${showRan ? `<div class="box ran${strong ? ' strong' : ''}"><div class="t">${ms('healing', ` style="color:${strong ? 'var(--oj-red)' : 'var(--oj-ink)'}"`)}<div><h3>¿Ya lo ejecutaste?</h3><p>${strong ? 'Si ya lo bajaste y lo abriste, hay pasos para hacer ahora.' : 'Si algo te quedó raro después de abrirlo, mirá qué hacer.'}</p></div></div><a class="btn sm${strong ? '' : ' sec'}" href="#si-ya-lo-ejecutaste">Ver qué hacer</a></div>` : ''}
-        <div class="box">${ms('open_in_new')}<div><a class="btn sm ghost" href="${esc(repoUrl)}" target="_blank" rel="noopener noreferrer">Ver en GitHub</a><p class="small muted" style="margin-top:8px">Vas a ir a la página del repo en GitHub. Mirá, pero no bajes ni ejecutes nada desde ahí.</p></div></div>
+    <section class="repo" aria-label="Repo que revisamos">
+      <div class="repohd"><p>${ms('fact_check')}Repo que revisamos</p><a href="${esc(repoUrl)}" target="_blank" rel="noopener noreferrer" title="Mirá, pero no bajes ni ejecutes nada desde ahí">Ver en GitHub${ms('open_in_new')}</a></div>
+      ${ghCard(data.repo, data.account, data.tree)}
+    </section>
+    <div class="res2">
+      <div>
+        <p class="disc">${ms('info')}<span>Ojito es una ayuda para decidir, no una garantía. Revisamos lo que se puede ver desde afuera del repo.</span></p>
+        <h2>Qué encontramos</h2>
+        ${sigs ? `<div class="stack" style="gap:12px">${sigs}</div>` : `<p class="muted">${r.failed.length
+          ? `Solo pudimos hacer ${r.checks.filter((c) => c.state !== 'fail').length} de las 9 revisiones, y en esas no encontramos nada raro. Abajo están las que faltan.`
+          : 'En lo que revisamos no encontramos nada raro. Abajo está la lista de las 9 revisiones.'}</p>`}
+        ${notes ? `<h2>Para tener en cuenta</h2><p class="muted small" style="margin-top:-8px">No son señales de riesgo, pero conviene saberlo.</p><div class="stack" style="gap:12px">${notes}</div>` : ''}
+        <section class="card"><h2 style="font-size:20px;margin:0 0 8px">Las 9 revisiones</h2><ul class="checks">${r.checks.map((c) => `<li><span class="ic">${checkIcon(c.state === 'ok' ? 'ok' : c.state)}</span><span class="nm">${esc(c.name)}</span><span class="st ${c.state}">${esc(c.text)}</span></li>`).join('')}</ul></section>
+        ${techBox(data, r, ctx)}
+        <p class="revline">${ms('flag')}<span>¿Creés que nos equivocamos? Escribinos a <a href="mailto:ojito@marianofedel.com.ar">ojito@marianofedel.com.ar</a> con el enlace de este resultado. Una persona lo va a mirar.</span></p>
       </div>
+      <aside>
+        <h2 id="todo-h">Qué hacer ahora</h2>
+        <section class="todo" aria-labelledby="todo-h"><ol>${todoFor(r, data).map(([i, x]) => `<li>${ms(i)}<span>${esc(x)}</span></li>`).join('')}</ol></section>
+        ${showRan ? `<h2 class="h2i" id="ran-h">${ms('healing')}¿Ya lo ejecutaste?</h2><section class="ranbox${strong ? '' : ' soft'}" aria-labelledby="ran-h"><p>${strong ? 'Te decimos qué hacer paso a paso, sin vueltas.' : 'Si algo te quedó raro después de abrirlo, mirá qué hacer.'}</p><a class="btn sm${strong ? ' coral' : ' sec'}" href="#si-ya-lo-ejecutaste">Ver qué hacer</a></section>` : ''}
+        <h2>Datos del repo</h2>
+        ${dataCard(r, data)}
+        ${ctx.demo ? '' : shareBox(data.repo.fullName)}
+      </aside>
     </div>
-    ${sigs ? `<section class="sect"><h2>Lo que encontramos</h2><div class="stack" style="gap:12px">${sigs}</div></section>` :
-      `<section class="sect"><h2>Lo que encontramos</h2><p class="muted read">${r.failed.length
-        ? `Solo pudimos hacer ${r.checks.filter((c) => c.state !== 'fail').length} de las 9 revisiones, y en esas no encontramos nada raro. Abajo están las que faltan.`
-        : 'En lo que revisamos no encontramos nada raro. Abajo está la lista de las 9 revisiones.'}</p></section>`}
-    ${notes ? `<section class="sect"><h2>Para tener en cuenta</h2><p class="muted small read" style="margin-top:-8px">No son señales de riesgo, pero conviene saberlo.</p><div class="stack" style="gap:12px">${notes}</div></section>` : ''}
-    <div class="grid2">
-      <section class="card"><h2 style="font-size:20px;margin-bottom:8px">Las 9 revisiones</h2><ul class="checks">${r.checks.map((c) => `<li><span class="ic">${checkIcon(c.state === 'ok' ? 'ok' : c.state)}</span><span class="nm">${esc(c.name)}</span><span class="st ${c.state}">${esc(c.text)}</span></li>`).join('')}</ul></section>
-      ${dataCard(r, data)}
-    </div>
-    ${ctx.demo ? '' : shareBox(data.repo.fullName)}
-    ${techBox(data, r, ctx)}
-    <div class="box">${ms('rate_review')}<div><h3>¿Creés que nos equivocamos?</h3><p>Cuando Ojito esté publicado, desde acá vas a poder pedir que una persona revise el resultado. En este prototipo todavía no se puede.</p></div></div>
     ${SERVER && ctx.local && !ctx.saved ? `<p class="small muted read">${ms('computer', ' style="font-size:18px;vertical-align:-4px;margin-right:4px"')}Lo revisamos desde tu navegador, así que este resultado no se guarda en Ya analizados.</p>` : ''}
     <p class="small muted read">No bajamos ni ejecutamos el código, y no abrimos los programas para ver qué hacen. Por eso, aunque no encontremos señales, no podemos asegurar que un repo sea seguro. Si el repo cambia, el resultado también puede cambiar.</p>
-    <div><button class="btn" type="button" data-home>${ms('search')}Revisar otro repo</button></div>
   </div>`, title);
 }
 function sigCard(s) {
   const lab = { grave: ['error', 'Grave'], leve: ['help', 'Leve'], nota: ['info', 'Para saber'] }[s.sev];
   const w = s.where || {};
-  const where = (w.quote || w.file) ? `<details class="where"><summary>${ms('expand_more')}Ver dónde está</summary><div class="quote">${w.file ? `<span class="file">${esc(w.file)}${w.line ? `, línea ${esc(w.line)}` : ''}</span>` : ''}${esc(w.quote || '')}</div></details>` : '';
-  return `<article class="card sig"><div class="head">${ms(s.icon || 'flag', s.sev === 'grave' ? ' style="color:var(--oj-red)"' : s.sev === 'leve' ? ' style="color:var(--oj-hiInk)"' : ' style="color:var(--oj-muted)"')}<h3>${esc(s.title)}</h3><span class="sev ${s.sev}">${ms(lab[0])}${lab[1]}</span></div><p>${esc(s.text)}</p>${where}</article>`;
+  const where = (w.quote || w.file) ? `<details class="where"><summary>Ver dónde está${ms('expand_more')}</summary><div class="quote">${w.file ? `<span class="file">${esc(w.file)}${w.line ? `, línea ${esc(w.line)}` : ''}</span>` : ''}${esc(w.quote || '')}</div></details>` : '';
+  return `<article class="card sig"><span class="ico ${s.sev}" aria-hidden="true">${ms(s.icon || 'flag')}</span><div class="body"><span class="sev ${s.sev}">${ms(lab[0])}${lab[1]}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>${where}</div></article>`;
 }
 function dataCard(r, data) {
   const f = r.facts;
@@ -357,7 +374,7 @@ function dataCard(r, data) {
     const top = w.reduce((a, b, i) => (b.n > w[a].n ? i : a), 0);
     chart = `<div style="margin-top:16px"><p class="small" style="font-weight:700">Estrellas por semana</p><div class="chart" role="img" aria-label="Estrellas por semana en las últimas ${w.length} semanas. La semana con más tuvo ${fmt(w[top].n)}.">${w.map((x, i) => `<i style="height:${Math.max(1, x.n / max * 100).toFixed(1)}%"${hot && i === top ? ' class="hot"' : ''}></i>`).join('')}</div><div class="chartlab"><span>${esc(new Date(w[0].t).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }))}</span><span>${esc(new Date(w[w.length - 1].t).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }))}</span></div></div>`;
   }
-  return `<section class="card"><h2 style="font-size:20px;margin-bottom:12px">Datos del repo</h2><div class="facts">${items.map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>${chart}</section>`;
+  return `<section class="card" aria-label="Datos del repo"><div class="facts">${items.map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>${chart}</section>`;
 }
 function shareLink(full) { return location.href.split(/[?#]/)[0] + '?repo=' + encodeURIComponent(full); }
 function shareBox(full) {
@@ -375,7 +392,7 @@ function techBox(data, r, ctx) {
   const raw = done.length - apiAll.length - osv;
   const nSkip = req.filter((x) => x.skipped && !x.cached).length;
   const failed = r.failed.length ? `<p>No se pudo revisar: ${esc(r.failed.map((k) => (E.CHECKS.find((c) => c.key === k) || {}).name || k).join(', '))}.</p>` : '';
-  return `<details class="tech"><summary>${ms('tune')}Detalle técnico: qué revisamos</summary><div class="in">
+  return `<details class="tech"><summary><span class="tico" aria-hidden="true">${ms('data_object')}</span><span class="tt">Detalle técnico<small>Qué revisamos y cómo, para quien quiera saber más</small></span>${ms('expand_more')}</summary><div class="in">
     <p>Catálogo de señales del ${esc(r.catalog)}. ${ctx.demo ? 'En los ejemplos no se consulta GitHub: el motor de Ojito corre igual, sobre los datos del ejemplo.' : SERVER && !ctx.local ? 'La revisión la hizo el servidor de Ojito con su propia cuenta de GitHub, con el mismo motor de esta página.' : `Esta revisión usó ${plural(api + srch, 'consulta', 'consultas')} a GitHub y leyó ${plural(raw, 'archivo', 'archivos')} como texto.${osv ? ` Además le preguntó a OSV.dev, la base pública de problemas de seguridad de paquetes, por ${data.osv && data.osv.checked === 1 ? '1 dependencia' : ((data.osv && data.osv.checked) || 0) + ' dependencias'}.` : ''}${nSkip ? ` No pedimos ${nSkip} ${nSkip === 1 ? 'consulta' : 'consultas'} porque ya no quedaban.` : ''}`}</p>
     ${data.rate && data.rate.remaining != null ? `<p>GitHub deja ${esc(data.rate.limit)} consultas por hora sin cuenta; quedan ${esc(data.rate.remaining)}. ${esc(SERVER ? mixLine() : rateLine())}</p>` : ''}
     ${failed}
@@ -390,7 +407,7 @@ function errTech() {
   const rows = e.log.map(x => `<tr><td>${esc(String(x.url).replace(/^https:\/\/[^/]+/, ''))}</td><td>${esc(x.status)}${x.remaining != null ? ` · quedan ${esc(x.remaining)}` : ''}</td><td>${esc(x.ms)} ms</td></tr>`).join('');
   const r = e.rate || {};
   const when = r.reset ? new Date(r.reset).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
-  return `<details class="tech"><summary>${ms('tune')}Detalle técnico: qué respondió GitHub</summary><div class="in">
+  return `<details class="tech"><summary><span class="tico" aria-hidden="true">${ms('data_object')}</span><span class="tt">Detalle técnico<small>Qué respondió GitHub</small></span>${ms('expand_more')}</summary><div class="in">
     <p>Respuesta ${esc(e.status || 'sin respuesta')}${r.limit != null ? `. Límite sin cuenta: ${esc(r.limit)} consultas por hora; quedan ${esc(r.remaining)}` : ''}${when ? `; se renueva a las ${esc(when)}` : ''}.</p>
     <div class="tbl"><table><thead><tr><th>Pedido</th><th>Respuesta</th><th>Tiempo</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div></details>`;
@@ -399,6 +416,7 @@ function errTech() {
 const FORM_ERR = ['profile', 'not-github', 'other-host', 'not-found'];
 const MAIL = 'ojito@marianofedel.com.ar';
 function viewError(kind, full, extra = {}) {
+  setBoard(BOARD_ERROR[kind] || 2, 'error');
   let [t, x] = ERR[kind] || ERR.other;
   if (kind === 'other-host' && extra.host) x = `Es un enlace de ${extra.host}. ${x}`;
   const reset = lastRate && lastRate.reset;
@@ -429,6 +447,7 @@ function viewError(kind, full, extra = {}) {
 }
 // Página que no existe.
 function view404() {
+  setBoard(6, '404');
   show(`<div class="wrap"><section class="nf">
     <div style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
       <p class="lab small">Error 404</p>
@@ -451,10 +470,11 @@ const hace = (iso) => {
 let anaItems = null, anaQ = '', anaF = 'todos';
 function anaParams() { const i = location.hash.indexOf('?'); return new URLSearchParams(i < 0 ? '' : location.hash.slice(i + 1)); }
 async function viewAnalizados() {
+  setBoard(6, 'ya-analizados');
   const prm = anaParams();
   anaQ = (prm.get('q') || '').trim(); anaF = FILTROS.some((f) => f[0] === prm.get('f')) ? prm.get('f') : 'todos';
   show(`<div class="wrap stack">
-    <div class="stack" style="gap:10px"><h1 style="font-size:var(--oj-text-h1)">Ya analizados</h1><p class="lead read">Los últimos repos que alguien revisó con Ojito. Si el que buscás está acá, ya tenés el resultado.</p></div>
+    <div class="stack" style="gap:10px"><h1>Ya analizados</h1><p class="lead read">Los últimos repos que alguien revisó con Ojito. Si el que buscás está acá, ya tenés el resultado.</p></div>
     ${SERVER ? '' : `<div class="box ochre">${ms('science')}<div><h3>En este prototipo la lista está vacía</h3><p>Ya analizados muestra lo que revisó el servidor de Ojito, y esta versión no tiene servidor. Así se ve el día del lanzamiento.</p></div></div>`}
     <form class="errform" id="fa" role="search" novalidate><div class="field"><label for="aq">Buscar un repo</label><div class="row"><input class="input" id="aq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cuenta/repo" value="${esc(anaQ)}"><button class="btn sec" type="submit">${ms('search')}Buscar</button></div></div></form>
     <div class="chips" role="group" aria-label="Filtrar por resultado">${FILTROS.map(([k, n]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === anaF}">${esc(n)}</button>`).join('')}</div>
@@ -487,6 +507,7 @@ function renderAna() {
 }
 
 function viewBlocked() {
+  setBoard(4, 'error');
   const m = mark('parcial', 'Resultado: no se pudo consultar GitHub desde acá');
   show(`<div class="wrap stack">
     <section class="verdict parcial">${m.svg}<div class="txt"><h1>Desde acá no podemos consultar GitHub</h1><p class="lead">Claude no deja que esta página se conecte con otros sitios. El motor de Ojito está completo: lo que falta es abrirlo fuera de Claude.</p></div></section>
@@ -496,7 +517,22 @@ function viewBlocked() {
   </div>`, 'Sin conexión a GitHub');
 }
 
+// Lo que encontramos en el repo recién revisado, para que la guía hable de ese caso y no sea igual para todos.
+function ranContext() {
+  const lr = lastResult; if (!lr || !lr.signals.length) return '';
+  const ids = new Set(lr.signals.map((x) => x.id));
+  const any = (...k) => k.some((x) => ids.has(x));
+  const extra = [
+    any('command', 'command-own') && 'Si pegaste el comando del README, eso ya ejecutó el programa: hacé todos los pasos.',
+    any('exe', 'bait-exe', 'danger-ext', 'password', 'readme-only-dl') && 'Si abriste el archivo que se baja desde ahí, borralo también de Descargas y de la papelera.',
+    any('npm-preinstall', 'npm-install', 'npm-postinstall', 'malicious-dep') && 'Si corriste npm install, el paquete se ejecutó al instalarse: borrá la carpeta node_modules de ese proyecto.',
+    any('vscode-task', 'msbuild', 'suo') && 'Si lo abriste en VS Code o Visual Studio, la tarea pudo ejecutarse sola al abrir la carpeta.',
+    any('ai-hook', 'ai-config') && 'Si lo abriste con un asistente de IA, revisá qué comandos ejecutó y sacá el repo de su carpeta de trabajo.',
+  ].filter(Boolean);
+  return `<div class="box ranctx red">${ms('fact_check')}<div><h3>Lo que encontramos en ${esc(lr.full)}</h3><ul>${lr.signals.slice(0, 4).map((x) => `<li>${esc(x.title)}</li>`).join('')}</ul>${extra.length ? `<p style="margin-top:8px">${extra.map(esc).join(' ')}</p>` : ''}</div></div>`;
+}
 function viewRan() {
+  setBoard(2, 'si-ya-lo-ejecutaste');
   const steps = [
     ['Desconectá la compu de internet', 'Sacá el wifi o el cable. Así el programa no puede mandar tus datos ni bajar otras cosas.'],
     ['Cambiá tus contraseñas desde otro dispositivo', 'Usá el celular u otra compu. Empezá por el mail, después el banco y después GitHub.'],
@@ -509,22 +545,25 @@ function viewRan() {
     <a class="back" href="#" data-back>${ms('arrow_back')}Volver</a>
     <div style="display:flex;gap:14px;align-items:flex-start">${ms('healing', ' style="font-size:36px;color:var(--oj-red);margin-top:4px"')}<h1>Si ya lo ejecutaste, hacé esto ahora</h1></div>
     <p class="lead">Seguí los pasos en orden. El primero es el más urgente, y los demás podés hacerlos con calma.</p>
+    ${ranContext()}
     <ol class="steps">${steps.map(([b, x]) => `<li><div><b>${esc(b)}</b>${esc(x)}</div></li>`).join('')}</ol>
     <div class="box hi">${ms('favorite')}<div><h3>No es tu culpa</h3><p>Estas copias están hechas para engañar, y caen personas con mucha experiencia. Lo importante es actuar rápido.</p></div></div>
   </div></div>`, 'Si ya lo ejecutaste');
 }
 function viewLegal(key) {
+  setBoard(3, key);
   const L = OJ.legal[key];
   show(`<div class="wrap"><article class="doc">
     <a class="back" href="#" data-back>${ms('arrow_back')}Volver</a>
     <h1>${esc(L.title)}</h1>
-    <div class="box ochre">${ms('draft')}<div><h3>Borrador</h3><p>${esc(L.note)}</p></div></div>
+    ${L.note ? `<div class="box ochre">${ms('draft')}<div><h3>Borrador</h3><p>${esc(L.note)}</p></div></div>` : ''}
     ${L.html}
   </article></div>`, L.title);
 }
 
 /* ------------------------------------------------------------ Cómo funciona */
 function viewComo() {
+  setBoard(4, 'como-funciona');
   const pasos = [['Pegás el enlace', 'Copiás la dirección del repo desde GitHub y la pegás en Ojito.'], ['Revisamos 9 cosas', 'El README, los archivos para bajar, el historial, la cuenta del autor y más.'], ['Te decimos qué hacer', 'Un resultado en palabras simples y los pasos a seguir.']];
   const res = [['no', 'No conviene bajarlo', 'Encontramos señales graves. Mejor buscá otra opción.'], ['duda', 'Hay dudas, revisalo antes', 'Encontramos señales leves. Miralas antes de decidir.'], ['sin', 'No encontramos señales de riesgo', 'No vimos nada raro. Es una ayuda, no una garantía.'], ['oficial', 'Es el repo oficial', 'Solo para cuentas verificadas o repos revisados a mano, sin señales graves.']];
   const que = [['article', 'README y sus enlaces'], ['folder_zip', 'Archivos de Releases'], ['folder', 'Lista de archivos del repo'], ['settings', 'Archivos de configuración'], ['history', 'Historial de cambios'], ['content_copy', 'Nombres parecidos a repos conocidos'], ['star', 'Ritmo de estrellas'], ['calendar_today', 'Fecha de creación del repo'], ['person', 'Antigüedad de la cuenta del autor']];
@@ -681,6 +720,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.pre-t')) $('#url').focus(); });
 document.addEventListener('submit', (e) => {
   if (e.target.id === 'f') { e.preventDefault(); analyze($('#url').value); }
+  else if (e.target.id === 'hs') { e.preventDefault(); const v = $('#hsu').value.trim(); if (v) { $('#hsu').value = ''; analyze(v); } else $('#hsu').focus(); }
   else if (e.target.id === 'fa') { e.preventDefault(); const q = $('#aq').value.trim(); const f = anaF !== 'todos' ? `&f=${anaF}` : ''; location.hash = q || f ? `ya-analizados?q=${encodeURIComponent(q)}${f}` : 'ya-analizados'; }
 });
 // Filtros de Ya analizados: cambian la lista sin volver a pedirla.
@@ -696,7 +736,7 @@ document.addEventListener('click', (e) => {
   if (!t) return;
   if (t.matches('[data-try]')) { e.preventDefault(); analyze(t.dataset.try); }
   else if (t.matches('[data-demo]')) { e.preventDefault(); runDemo(+t.dataset.demo); }
-  else if (t.matches('[data-home]') || t.matches('.brand')) { e.preventDefault(); running++; if (location.hash) history.pushState(null, '', location.pathname); try { history.replaceState(null, '', location.pathname); } catch (x) {} viewHome(); }
+  else if (t.matches('[data-home]') || t.matches('.brand')) { e.preventDefault(); running++; const home = SERVER ? '/' : location.pathname; if (location.hash) history.pushState(null, '', home); try { history.replaceState(null, '', home); } catch (x) {} viewHome(); }
   else if (t.matches('[data-back]')) { e.preventDefault(); if (lastView) { const v = lastView; lastView = null; history.pushState(null, '', location.pathname + location.search); app.innerHTML = v; window.scrollTo(0, 0); } else { history.pushState(null, '', location.pathname); viewHome(); } }
   else if (t.matches('[data-copy]')) {
     const inp = $('#sharel'); const done = () => toast('Enlace copiado');
@@ -733,3 +773,27 @@ async function checkRate() {
 }
 checkRate();
 }
+
+// 21 dic: menú del celular, ejemplos de Inicio y cintas de la tarjeta de GitHub
+(() => {
+  const burger = document.getElementById('burger'), menu = document.getElementById('menu');
+  const close = () => { if (!menu.classList.contains('open')) return; menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Abrir el menú'); };
+  burger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = !menu.classList.contains('open');
+    menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', String(open)); burger.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
+    if (open) { const a = menu.querySelector('a'); if (a) a.focus(); }
+  });
+  document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) { close(); burger.focus(); } });
+  window.addEventListener('hashchange', close);
+  // La página del encabezado que corresponde a la pantalla actual
+  const mark = () => { const h = location.hash.replace(/^#/, '').split('?')[0]; menu.querySelectorAll('a').forEach((a) => { if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
+  window.addEventListener('hashchange', mark); mark();
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('#exb');
+    if (b) { const x = document.getElementById('exs'); const open = x.hidden; x.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) { const c = x.querySelector('button'); if (c) c.focus(); } return; }
+    const t = e.target.closest && e.target.closest('.ghw .sinfx');
+    if (t) { t.classList.add('pegada'); setTimeout(() => t.classList.remove('pegada'), 900); }
+  });
+})();

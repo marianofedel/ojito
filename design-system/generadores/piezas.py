@@ -2,7 +2,7 @@ import sys,re,json;sys.path.insert(0,'/home/user/ds');sys.path.insert(0,'/home/u
 import dslib as D
 from eye import full, small, svg as esvg
 P='/home/user/canvas/project/'
-BLOB={'general':'72d74574606e2f905d59acc0f829b381','no-conviene':'5ce22cfe27c48ea7c3f31d60cf5a59c7','hay-dudas':'059c2d1fa18c43f1e0bd5b9fdefdb3ac','sin-senales':'66c19cc52cef4ca1a64f889f604121ed','oficial':'4ef632e454b6603b1d20d2f5dd8a7ed6','oficial-alerta':'56b5b1b7ab6d0e03e606e836031290f8','parece-copia':'f8cfb77bc65135ea930129c3a3f197ae','incompleta':'d9ae75721f55b8b692eb9df793aeda66'}
+BLOB={'general':'72d74574606e2f905d59acc0f829b381','no-conviene':'9f87556afedb803da346bb2aeeccd64a','hay-dudas':'059c2d1fa18c43f1e0bd5b9fdefdb3ac','sin-senales':'66c19cc52cef4ca1a64f889f604121ed','oficial':'48f15cad8a28cf652d5d37a492920dcc','oficial-alerta':'56b5b1b7ab6d0e03e606e836031290f8','parece-copia':'f8cfb77bc65135ea930129c3a3f197ae','incompleta':'d9ae75721f55b8b692eb9df793aeda66'}
 ICON=lambda n,sz=24,c='{{ink}}',f=False: f'<span class="ms{" f" if f else ""}" aria-hidden="true" style="font-size: {sz}px; color: {c}">{n}</span>'
 # ------------------------------------------------------------ page chrome from Error-*
 def chrome(dev):
@@ -66,15 +66,15 @@ ERR=[
    lambda d: form(d,'github.com/usuario/repo-que-no-existe'), lambda d: linkbox(d), (960,1200), 'Error: no encontramos el repo'),
  ('Error-github','GitHub no nos está respondiendo','Pasa cuando hay muchas consultas a la vez. Probá de nuevo en unos minutos.',
    lambda d: actions([B('Volver a intentar','primary',lead='refresh',full=d=='celular'),B('Buscar en Ya analizados','secondary',full=d=='celular')],d),
-   lambda d: box(d,'history','Puede que ya lo hayamos revisado','Si alguien revisó este repo en las últimas 24 horas, el resultado está en Ya analizados.'), (860,1080), 'Error: GitHub no responde'),
+   lambda d: box(d,'history','Puede que ya lo hayamos revisado','Si alguien ya revisó este repo con Ojito, el resultado puede estar en Ya analizados.'), (860,1080), 'Error: GitHub no responde'),
  ('Error-limite','Ojito descansa un rato','Por esta hora ya no quedan consultas a GitHub, ni desde tu conexión ni desde Ojito. Podés buscar el repo en Ya analizados o volver después de las 15:40.',
    lambda d: actions([B('Buscar en Ya analizados','primary',full=d=='celular'),B('Volver al inicio','secondary',full=d=='celular')],d),
-   lambda d: box(d,'schedule','¿Por qué pasa?','GitHub deja hacer pocas consultas por hora. Primero usamos las de tu conexión y después las de Ojito. Cuando se terminan las dos, hay que esperar a que se renueven.'), (880,1160), 'Error: Ojito descansa (límite de consultas)'),
+   lambda d: box(d,'schedule','¿Por qué pasa?','GitHub deja hacer pocas consultas por hora. Primero usamos las de tu conexión y después las de Ojito. Cuando se terminan las dos, hay que esperar a que GitHub las renueve.'), (880,1160), 'Error: Ojito descansa (límite de consultas)'),
  ('Error-ojito','Algo falló de nuestro lado','No es por el repo ni por vos. Probá de nuevo en un rato; si sigue pasando, avisanos.',
    lambda d: actions([B('Volver a intentar','primary',lead='refresh',full=d=='celular'),B('Avisarnos','text',ic='mail')],d), lambda d:'', (720,900), 'Error: falló Ojito'),
  ('Error-sin-conexion','Parece que no hay conexión','Revisá tu wifi o tus datos y probá de nuevo.',
    lambda d: actions([B('Volver a intentar','primary',lead='refresh',full=d=='celular')],d),
-   lambda d: box(d,'wifi_off','Lo que pegaste queda guardado','Cuando vuelva la conexión, tocá Volver a intentar y seguimos con el mismo enlace.'), (760,980), 'Error: sin conexión'),
+   lambda d: box(d,'wifi_off','No perdiste el enlace','Cuando vuelva la conexión, tocá Volver a intentar y seguimos con el mismo.'), (760,980), 'Error: sin conexión'),
 ]
 def build_errors():
     made=[]
