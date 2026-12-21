@@ -76,6 +76,187 @@ function turnstileToken() {
 }
 function turnstileUsed() { try { if (tsId !== null) window.turnstile.reset(tsId); } catch (e) {} }
 
+/* ------------------------------------------------------------ Usar mi GitHub
+ * GitHub App sin permisos (deploy/src/worker.js, rutas /api/github/*): el acceso de la
+ * persona solo lee lo público, con su propio cupo de GitHub. Queda solo en esta pestaña
+ * (sessionStorage) y dura como máximo 8 horas. La aceptación se recuerda en el navegador
+ * junto con la versión de Términos y Privacidad: si cambian, se pide de nuevo.
+ * En el prototipo y en ojito.html no hay servidor: "Ir a GitHub" simula la cuenta puesta. */
+const GH_SES = 'ojito:gh', GH_IDA = 'ojito:gh-ida', GH_ACEPTO = 'ojito:gh-acepto';
+const GH_MAX = 8 * 3600 * 1000;
+const GH_DEMO = !SERVER;
+const GH_LOGO = '<svg class="sinfx ghlogo" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+// Versión de los textos legales: cambia sola cuando cambian Términos o Privacidad.
+const LEGAL_V = (() => { const s = ((OJ.legal.terminos || {}).html || '') + ((OJ.legal.privacidad || {}).html || ''); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + s.length.toString(36); })();
+const ss = {
+  get: (k) => { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+  set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del: (k) => { try { sessionStorage.removeItem(k); } catch (e) {} },
+};
+const num = (n) => Number(n).toLocaleString('es-AR');
+let ghAviso = null;   // aviso para la próxima pantalla (no en Analizando)
+let ghIntent = '';    // el repo que se estaba por revisar cuando se fue a GitHub
+let ghOut = false;    // la cuenta de la persona también llegó al límite en este análisis
+let ghTimer = null, limitFull = '', ghLegalBack = false;
+function ghAcepto() { try { return localStorage.getItem(GH_ACEPTO) === LEGAL_V; } catch (e) { return false; } }
+// La cuenta puesta, si sigue vigente. Si pasaron las 8 horas, se borra y se avisa.
+function ghSes() {
+  const s = ss.get(GH_SES);
+  if (!s || !s.exp) return null;
+  if (s.exp <= Date.now()) { ss.del(GH_SES); ghAviso = { k: 'vencio' }; ghHeader(); return null; }
+  return s;
+}
+function ghEnd(k) { ss.del(GH_SES); clearTimeout(ghTimer); if (k) ghAviso = { k }; ghHeader(); }
+function ghSaveRate(rate) {
+  const s = ss.get(GH_SES); if (!s || !rate || rate.remaining == null) return;
+  s.rate = { remaining: rate.remaining, limit: rate.limit, reset: rate.reset }; ss.set(GH_SES, s);
+}
+// "Te quedan 4.997 consultas hasta las 16:12, unas 1.600 revisiones."
+function ghLine(s, short) {
+  const r = s && s.rate;
+  const pre = short ? 'Te quedan' : 'Con tu cuenta de GitHub te quedan';
+  if (!r || r.remaining == null || (r.reset && r.reset < Date.now())) return short ? 'Ojito usa 3 consultas de tu cuenta por revisión.' : 'Revisamos con tu cuenta de GitHub. Ojito usa 3 consultas por revisión.';
+  const hasta = r.reset && r.reset > Date.now() ? ` hasta las ${hora(r.reset)}` : '';
+  let n = Math.floor(r.remaining / PER);
+  if (n === 0) return `A tu cuenta de GitHub ya no le alcanzan las consultas${hasta || ' por esta hora'}.`;
+  const unas = n >= 200 ? `unas ${num(Math.floor(n / 100) * 100)} revisiones` : n === 1 ? 'una revisión' : `${n} revisiones`;
+  return `${pre} ${num(r.remaining)} ${r.remaining === 1 ? 'consulta' : 'consultas'}${hasta}, ${unas}.`;
+}
+async function ghRate() {
+  const s = ghSes(); if (!s || s.demo || EMBED) return;
+  try {
+    const res = await fetch('https://api.github.com/rate_limit', { headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + s.token } });
+    if (res.status === 401) { ghEnd('anulado'); return; }
+    if (!res.ok) return;
+    const c = ((await res.json()).resources || {}).core;
+    if (c && typeof c.remaining === 'number') ghSaveRate({ remaining: c.remaining, limit: c.limit, reset: c.reset * 1000 });
+    const el = $('#rl'); if (el && el.classList.contains('ghrl')) el.lastChild.textContent = ghLine(ghSes());
+  } catch (e) { /* sin conexión: queda el texto general */ }
+}
+// Cuando se cumplen las 8 horas se borra solo, aunque la pestaña siga abierta.
+function ghArm() {
+  clearTimeout(ghTimer);
+  const s = ss.get(GH_SES); if (!s || !s.exp) return;
+  ghTimer = setTimeout(() => { if (ss.get(GH_SES) && !ghSes() && document.body.dataset.pantalla === 'inicio') viewHome(); }, Math.min(Math.max(0, s.exp - Date.now()) + 500, 2 ** 31 - 1));
+}
+// Encabezado: "Entrar con GitHub" (en celular, "Entrar"); con la cuenta, "Con tu GitHub" y Salir
+// (en celular, "Tu GitHub" con un menú que tiene Salir).
+function ghHeader() {
+  const box = $('#ghh'); if (!box) return;
+  const s = ss.get(GH_SES) && ss.get(GH_SES).exp > Date.now();
+  box.innerHTML = s
+    ? `<span class="ghon" title="Revisás con tu cuenta de GitHub">${GH_LOGO}<span class="lbl">Con tu GitHub</span></span><button class="ghsalir" type="button" data-gh-salir>Salir</button>
+       <div class="ghmenu"><button class="ghb ghtu" type="button" id="ghtu" aria-haspopup="true" aria-expanded="false" aria-controls="ghm">${GH_LOGO}<span>Tu GitHub</span>${ms('expand_more')}</button>
+       <div class="ghm" id="ghm" hidden><p class="small muted">Revisás con tu cuenta de GitHub.</p><button type="button" data-gh-salir>${ms('logout')}Salir</button></div></div>`
+    : `<button class="ghb" type="button" data-gh>${GH_LOGO}<span class="lg">Entrar con GitHub</span><span class="sm">Entrar</span></button>`;
+}
+function ghStart(repo) {
+  ghIntent = repo || (document.body.dataset.pantalla === 'error' ? limitFull : '') || '';
+  if (ghAcepto()) return ghGo();
+  if (!location.hash) lastView = app.innerHTML;
+  location.hash = 'usar-mi-github';
+}
+const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function ghGo() {
+  if (GH_DEMO) {
+    ss.set(GH_SES, { demo: true, exp: Date.now() + GH_MAX, rate: { remaining: 4997, limit: 5000, reset: Date.now() + 3600 * 1000 } });
+    ghHeader(); ghArm(); ghAviso = { k: 'listo', demo: true }; running++;
+    if (location.hash) { lastView = null; history.pushState(null, '', location.pathname + location.search); }
+    return viewHome();
+  }
+  // PKCE: GitHub solo entrega el acceso a quien tenga el verificador, que nunca sale de esta pestaña.
+  const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  ss.set(GH_IDA, { state, verifier, repo: ghIntent, at: Date.now() });
+  location.assign(`/api/github/entrar?state=${state}&challenge=${challenge}`);
+}
+// Vuelta de GitHub: la dirección trae ?code&state (o ?error&state). Se limpia enseguida.
+function ghFromUrl() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('state') || !(q.has('code') || q.has('error'))) return false;
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  ghVuelta(q);
+  return true;
+}
+async function ghVuelta(q) {
+  const ida = ss.get(GH_IDA); ss.del(GH_IDA);
+  const repo = (ida && ida.repo) || '';
+  if (!ida || q.get('state') !== ida.state || Date.now() - ida.at > 15 * 60 * 1000) { ghAviso = { k: 'fallo' }; return viewHome(); }
+  if (q.get('error') === 'access_denied') { ghAviso = { k: 'no', repo }; return viewHome(); }
+  if (!q.get('code')) { ghAviso = { k: 'fallo', repo }; return viewHome(); }
+  setBoard(1, 'entrando');
+  show(`<div class="wrap"><p class="lead" role="status">Entrando con tu cuenta de GitHub…</p></div>`, 'Entrando con tu GitHub');
+  let out = null;
+  try {
+    const res = await fetch('/api/github/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: q.get('code'), verifier: ida.verifier }) });
+    if (res.ok) out = await res.json();
+  } catch (e) {}
+  if (!out || typeof out.token !== 'string') { ghAviso = { k: 'fallo', repo }; return viewHome(); }
+  ss.set(GH_SES, { token: out.token, exp: Date.now() + Math.min((+out.expiresIn || 28800) * 1000, GH_MAX), rate: null });
+  ghHeader(); ghArm();
+  await ghRate();
+  ghAviso = { k: 'listo' };
+  if (repo) return analyze(repo);
+  viewHome();
+}
+function ghSalir() {
+  const s = ss.get(GH_SES);
+  ghEnd('salir');
+  // Le pedimos a GitHub que anule el acceso. Si no responde, igual vence solo a las 8 horas.
+  if (s && s.token && SERVER) fetch('/api/github/salir', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: s.token }), keepalive: true }).catch(() => {});
+  running++;
+  if (location.hash) { lastView = null; history.pushState(null, '', SERVER ? '/' : location.pathname + location.search); }
+  viewHome();
+}
+function ghAvisoHtml(a) {
+  const s = ss.get(GH_SES);
+  const ip = localRate || lastRate;
+  const ipHora = ip && ip.remaining != null && ip.remaining < PER && ip.reset > Date.now() ? hora(ip.reset) : '';
+  const btn = (attrs, label, sec, icon) => `<button class="btn sm${sec ? ' sec' : ''}" type="button" ${attrs}>${icon ? ms(icon) : ''}${label}</button>`;
+  const box = (icon, h, p, btns) => `<div class="wrap ghaviso"><div class="box" role="status">${ms(icon)}<div style="flex:1"><h3>${esc(h)}</h3><p>${esc(p)}</p>${btns ? `<div class="chips" style="margin-top:12px">${btns}</div>` : ''}</div></div></div>`;
+  const rep = esc(a.repo || '');
+  switch (a.k) {
+    case 'listo': return box('check_circle', 'Listo, ahora revisamos con tu cuenta de GitHub', ghLine(s, true) + (a.demo ? ' Es el prototipo: no fuimos a GitHub, así se ve con tu cuenta puesta.' : ''));
+    case 'no': return box('block', 'No usamos tu cuenta', `En GitHub elegiste no darle acceso a Ojito. No pasa nada: podés probar de nuevo${ipHora ? ` o volver después de las ${ipHora}` : ''}.`, btn(`data-gh="${rep}"`, 'Volver a intentar', false, 'refresh') + btn('data-home', 'Revisar otro repo', true));
+    case 'vencio': return box('timer_off', 'Tu acceso a GitHub venció', 'Pasaron 8 horas desde que entraste con tu cuenta. Para seguir, volvé a usarla: si ya aceptaste, es un solo paso.', btn('data-gh', 'Usar mi cuenta de GitHub', false, 'login'));
+    case 'anulado': return box('timer_off', 'Tu acceso a GitHub ya no funciona', 'GitHub dejó de aceptarlo, por ejemplo porque le quitaste el acceso a Ojito desde tu cuenta. Esta revisión la hicimos sin tu cuenta. Para seguir con ella, volvé a usarla.', btn('data-gh', 'Usar mi cuenta de GitHub', false, 'login'));
+    case 'salir': return box('logout', 'Saliste de tu cuenta de GitHub', 'Ojito ya no la usa en esta pestaña. Para quitarle el acceso del todo, andá a la configuración de tu cuenta de GitHub, en Aplicaciones.');
+    case 'limite': return box('hourglass_empty', 'Tu cuenta también llegó al límite', `Por esta hora ya no quedan consultas en tu cuenta de GitHub. ${renew(s && s.rate && s.rate.reset) || 'Podés volver a probar en menos de una hora.'}`, SERVER ? `<a class="btn sm" href="${esc(a.repo ? '#ya-analizados?q=' + encodeURIComponent(a.repo) : '#ya-analizados')}">${ms('history')}Buscar en Ya analizados</a>` : '');
+    case 'fallo': return box('error', 'No pudimos terminar la entrada', 'GitHub no nos devolvió el acceso. Puede ser un corte de un momento. Probá de nuevo en unos minutos.', btn(`data-gh="${rep}"`, 'Volver a intentar', false, 'refresh'));
+  }
+  return '';
+}
+// Recuadro de la pantalla de límite, cuando no hay cuenta puesta.
+function ghOffer(full) {
+  return `<section class="ghofer" aria-labelledby="gho-t"><div class="ghofer-hd">${ms('bolt')}<div><h2 id="gho-t">¿Tenés cuenta de GitHub?</h2><p>Entrá con tu cuenta y seguí ahora. Las revisiones salen de tu propio cupo de GitHub, que alcanza para unas 1.600 por hora. Es gratis.</p></div></div>
+    <div class="chips"><button class="btn" type="button" data-gh="${esc(full || '')}">${ms('login')}Usar mi cuenta de GitHub</button><button class="btn ghost" type="button" data-gh-ver="${esc(full || '')}">Ver qué se usa</button></div>
+    <p class="small muted">Antes de ir a GitHub te contamos qué usamos de tu cuenta y te pedimos que aceptes los términos.</p></section>`;
+}
+// Pantalla "Antes de usar tu GitHub".
+function viewGhAntes() {
+  setBoard(5, 'github-antes');
+  const ya = ghAcepto();
+  const li = (icon, h, p) => `<li>${ms(icon)}<div><p class="t">${esc(h)}</p><p class="muted">${esc(p)}</p></div></li>`;
+  show(`<div class="wrap"><article class="ghantes">
+    <div class="ghhd"><a class="back" href="#" data-back>${ms('arrow_back')}Volver</a><h1>Antes de usar tu GitHub</h1><p class="lead">Te contamos qué usamos de tu cuenta y qué no. Se lee en un minuto.</p></div>
+    <section class="ghsec"><h2>Qué usamos</h2><ul>
+      ${li('speed', 'Tu cupo de consultas a GitHub', 'GitHub le da a cada cuenta hasta 5.000 consultas por hora. Ojito usa 3 por revisión.')}
+      ${li('public', 'Solo para leer lo público', 'Los mismos repos, archivos y Releases que ve cualquiera sin entrar.')}</ul></section>
+    <section class="ghsec"><h2>Qué no hacemos</h2><ul>
+      ${li('lock', 'No entramos a tus repos privados', 'Ojito no le pide a GitHub ningún permiso, así que no puede verlos ni publicar nada en tu nombre.')}
+      ${li('timer', 'No guardamos tu acceso', 'Queda solo en esta pestaña. Se borra al cerrarla, cuando tocás Salir o a las 8 horas.')}
+      ${li('history_toggle_off', 'Lo que revises así no va a Ya analizados', 'Como pasa cuando revisamos desde tu navegador.')}</ul></section>
+    <div class="box">${ms('info')}<div><h3>GitHub te va a mostrar su propia pantalla</h3><p>Ahí dice que Ojito podrá "actuar en tu nombre". Es el texto que GitHub muestra para todas las apps. Como Ojito no pide permisos, solo puede leer lo que ya es público.</p></div></div>
+    ${ya ? `<div class="box">${ms('task_alt')}<div><h3>Ya aceptaste antes</h3><p>Si ya aceptaste los términos en esta compu y no cambiaron, no te los volvemos a pedir: vas directo a GitHub.</p></div></div>` : ''}
+    <form class="ghok" id="gha" novalidate>
+      <label class="casilla sinfx"><input type="checkbox" id="ghc"${ya ? ' checked' : ''}><span>Leí y acepto los <a href="#terminos">Términos</a> y la <a href="#privacidad">Política de privacidad</a> de Ojito.</span></label>
+      <div class="chips"><button class="btn" type="submit" id="ghgo"${ya ? '' : ' disabled'}>${ms('open_in_new')}Ir a GitHub</button><button class="btn sec" type="button" data-back>Volver</button></div>
+      <p class="small muted">Después podés salir desde el encabezado. Para quitarle el acceso a Ojito del todo, está en la configuración de tu cuenta de GitHub, en Aplicaciones.</p>
+    </form>
+  </article></div>`, 'Antes de usar tu GitHub');
+}
+
 /* ------------------------------------------------------------ dibujos */
 function mark(kind, label) {
   let t = 0.2, out = '';
@@ -242,7 +423,9 @@ function setBoard(n, pantalla) { document.body.dataset.board = String(n); docume
 const BOARD_VEREDICTO = { no: 2, parecido: 2, duda: 4, sin: 5, oficial: 3, alerta: 6, parcial: 4 };
 const BOARD_ERROR = { 'not-found': 5, 'rate-limit': 6, 'network': 3, 'github-down': 4, 'profile': 4, 'not-github': 4, 'other-host': 4, 'turnstile': 4 };
 function show(html, title) {
-  app.innerHTML = html;
+  let aviso = '';
+  if (ghAviso && document.body.dataset.pantalla !== 'analizando') { aviso = ghAvisoHtml(ghAviso); ghAviso = null; }
+  app.innerHTML = aviso + html;
   document.title = title ? `${title} · Ojito` : 'Ojito · Antes de bajar un repo, echale un ojito';
   window.scrollTo(0, 0);
   const h = $('h1', app); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
@@ -272,7 +455,7 @@ function viewHome(prefill = '', err = null) {
       <p class="ticks small"><span>${ms('check')}Gratis y sin crear cuenta</span><span>${ms('check')}Para repos públicos</span></p>
       <div><button class="exlink" type="button" id="exb" aria-expanded="false" aria-controls="exs"><span class="lg">¿No tenés uno a mano? Probá con un ejemplo</span><span class="sm">¿No tenés uno? Probá con un ejemplo</span>${ms('arrow_forward')}</button>
         <div class="chips" id="exs" hidden style="margin-top:8px">${EXAMPLES.map((x) => `<button class="chip" type="button" data-try="${x}">${esc(x)}</button>`).join('')}</div></div>
-      <p class="small muted" id="rl">${esc(SERVER ? mixLine() : rateLine())}</p>
+      ${ghSes() ? `<p class="small muted ghrl" id="rl">${ms('account_circle')}<span>${esc(ghLine(ghSes()))}</span></p>` : `<p class="small muted" id="rl">${esc(SERVER ? mixLine() : rateLine())}</p>`}
       ${EMBED ? `<div style="text-align:left;width:100%">${envBox()}</div>` : ''}
       ${err ? `<div style="text-align:left;width:100%">${exampleBox()}</div>` : ''}
       <p class="small legal"><span>Ojito es una ayuda, no una garantía.</span><span>Al usarlo aceptás los <a href="#terminos">Términos</a>.</span></p>
@@ -349,7 +532,8 @@ function viewResult(data, r, ctx) {
         ${ctx.demo ? '' : shareBox(data.repo.fullName)}
       </aside>
     </div>
-    ${SERVER && ctx.local && !ctx.saved ? `<p class="small muted read">${ms('computer', ' style="font-size:18px;vertical-align:-4px;margin-right:4px"')}Lo revisamos desde tu navegador, así que este resultado no se guarda en Ya analizados.</p>` : ''}
+    ${ctx.gh && !ctx.saved ? `<p class="small muted read">${ms('account_circle', ' style="font-size:18px;vertical-align:-4px;margin-right:4px"')}Lo revisamos con tu cuenta de GitHub, así que este resultado no se guarda en Ya analizados.</p>` : ''}
+    ${SERVER && ctx.local && !ctx.gh && !ctx.saved ? `<p class="small muted read">${ms('computer', ' style="font-size:18px;vertical-align:-4px;margin-right:4px"')}Lo revisamos desde tu navegador, así que este resultado no se guarda en Ya analizados.</p>` : ''}
     <p class="small muted read">No bajamos ni ejecutamos el código, y no abrimos los programas para ver qué hacen. Por eso, aunque no encontremos señales, no podemos asegurar que un repo sea seguro. Si el repo cambia, el resultado también puede cambiar.</p>
   </div>`, title);
 }
@@ -393,8 +577,8 @@ function techBox(data, r, ctx) {
   const nSkip = req.filter((x) => x.skipped && !x.cached).length;
   const failed = r.failed.length ? `<p>No se pudo revisar: ${esc(r.failed.map((k) => (E.CHECKS.find((c) => c.key === k) || {}).name || k).join(', '))}.</p>` : '';
   return `<details class="tech"><summary><span class="tico" aria-hidden="true">${ms('data_object')}</span><span class="tt">Detalle técnico<small>Qué revisamos y cómo, para quien quiera saber más</small></span>${ms('expand_more')}</summary><div class="in">
-    <p>Catálogo de señales del ${esc(r.catalog)}. ${ctx.demo ? 'En los ejemplos no se consulta GitHub: el motor de Ojito corre igual, sobre los datos del ejemplo.' : SERVER && !ctx.local ? 'La revisión la hizo el servidor de Ojito con su propia cuenta de GitHub, con el mismo motor de esta página.' : `Esta revisión usó ${plural(api + srch, 'consulta', 'consultas')} a GitHub y leyó ${plural(raw, 'archivo', 'archivos')} como texto.${osv ? ` Además le preguntó a OSV.dev, la base pública de problemas de seguridad de paquetes, por ${data.osv && data.osv.checked === 1 ? '1 dependencia' : ((data.osv && data.osv.checked) || 0) + ' dependencias'}.` : ''}${nSkip ? ` No pedimos ${nSkip} ${nSkip === 1 ? 'consulta' : 'consultas'} porque ya no quedaban.` : ''}`}</p>
-    ${data.rate && data.rate.remaining != null ? `<p>GitHub deja ${esc(data.rate.limit)} consultas por hora sin cuenta; quedan ${esc(data.rate.remaining)}. ${esc(SERVER ? mixLine() : rateLine())}</p>` : ''}
+    <p>Catálogo de señales del ${esc(r.catalog)}. ${ctx.demo ? 'En los ejemplos no se consulta GitHub: el motor de Ojito corre igual, sobre los datos del ejemplo.' : SERVER && !ctx.local && !ctx.gh ? 'La revisión la hizo el servidor de Ojito con su propia cuenta de GitHub, con el mismo motor de esta página.' : `Esta revisión usó ${plural(api + srch, 'consulta', 'consultas')} a GitHub y leyó ${plural(raw, 'archivo', 'archivos')} como texto.${osv ? ` Además le preguntó a OSV.dev, la base pública de problemas de seguridad de paquetes, por ${data.osv && data.osv.checked === 1 ? '1 dependencia' : ((data.osv && data.osv.checked) || 0) + ' dependencias'}.` : ''}${nSkip ? ` No pedimos ${nSkip} ${nSkip === 1 ? 'consulta' : 'consultas'} porque ya no quedaban.` : ''}`}</p>
+    ${data.rate && data.rate.remaining != null ? (ctx.gh ? `<p>Con tu cuenta, GitHub deja ${esc(num(data.rate.limit))} consultas por hora; quedan ${esc(num(data.rate.remaining))}.</p>` : `<p>GitHub deja ${esc(data.rate.limit)} consultas por hora sin cuenta; quedan ${esc(data.rate.remaining)}. ${esc(SERVER ? mixLine() : rateLine())}</p>`) : ''}
     ${failed}
     ${rows ? `<div class="tbl"><table><thead><tr><th>Pedido</th><th>Respuesta</th><th>Tiempo</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
     <details><summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">Ver el resultado en crudo</summary><pre class="quote" style="max-height:320px;overflow:auto">${esc(JSON.stringify({ verdict: r.verdict, graves: r.graves, leves: r.leves, failed: r.failed, signals: r.signals, notes: r.notes, checks: r.checks, facts: Object.assign({}, r.facts, { starChart: r.facts.starChart ? '[…]' : null }) }, null, 2))}</pre></details>
@@ -426,9 +610,17 @@ function viewError(kind, full, extra = {}) {
   const retry = ['github-down', 'network', 'other', 'http', 'bad-token'].includes(kind) || !ERR[kind];
   const buscar = full ? `#ya-analizados?q=${encodeURIComponent(full)}` : '#ya-analizados';
   let btns = '', boxes = '';
+  limitFull = kind === 'rate-limit' ? (full || '') : '';
+  let offer = '';
   if (kind === 'rate-limit') {
-    btns = `${SERVER ? `<a class="btn" href="${esc(buscar)}">${ms('search')}Buscar en Ya analizados</a>` : ''}<button class="btn${SERVER ? ' sec' : ''}" type="button" data-home>Volver al inicio</button>`;
-    if (SERVER) boxes = `<div class="box">${ms('schedule')}<div><h3>¿Por qué pasa?</h3><p>GitHub deja hacer pocas consultas por hora. Primero usamos las de tu conexión y después las de Ojito. Cuando se terminan las dos, hay que esperar a que GitHub las renueve.</p></div></div>`;
+    // Sin la cuenta puesta, se ofrece seguir con la propia cuenta de GitHub (Usar mi GitHub).
+    if (!ghSes() && !EMBED) offer = ghOffer(full);
+    if (ghOut) { ghAviso = null; offer = ghAvisoHtml({ k: 'limite', repo: full }).replace('wrap ghaviso', 'ghaviso'); }
+    ghOut = false;
+    btns = offer
+      ? `${SERVER ? `<a class="btn sec" href="${esc(buscar)}">${ms('history')}Buscar en Ya analizados</a>` : ''}<button class="btn sec" type="button" data-home>Revisar otro repo</button>`
+      : `${SERVER ? `<a class="btn" href="${esc(buscar)}">${ms('search')}Buscar en Ya analizados</a>` : ''}<button class="btn${SERVER ? ' sec' : ''}" type="button" data-home>Volver al inicio</button>`;
+    if (SERVER && !offer) boxes = `<div class="box">${ms('schedule')}<div><h3>¿Por qué pasa?</h3><p>GitHub deja hacer pocas consultas por hora. Primero usamos las de tu conexión y después las de Ojito. Cuando se terminan las dos, hay que esperar a que GitHub las renueve.</p></div></div>`;
   } else if (!withForm) {
     btns = `${retry && full ? `<button class="btn" type="button" data-try="${esc(full)}">${ms('refresh')}Volver a intentar</button>` : ''}`;
     if (kind === 'github-down' && SERVER) btns += `<a class="btn sec" href="${esc(buscar)}">Buscar en Ya analizados</a>`;
@@ -440,6 +632,7 @@ function viewError(kind, full, extra = {}) {
   const lim = kind === 'rate-limit' && !SERVER && renew(reset) ? `<p class="small muted">${esc(renew(reset))}</p>` : '';
   show(`<div class="wrap stack">
     <section class="verdict error">${m.svg}<div class="txt"><h1>${esc(t)}</h1><p class="lead" id="errlead">${esc(x)}</p>${lim}</div></section>
+    ${offer}
     ${withForm ? `<form class="errform" id="f" novalidate>${urlField(extra.input != null ? extra.input : (full || ''), null, kind !== 'not-found', 'errlead urlhint')}</form>${exampleBox()}` : `<div class="chips">${btns}</div>`}
     ${boxes}
     ${errTech()}
@@ -603,7 +796,8 @@ async function analyze(input) {
     return;
   }
   // Si ya sabemos que no quedan consultas, no gastamos tiempo en pedidos que van a fallar.
-  if (!SERVER && lastRate && lastRate.remaining === 0 && lastRate.reset && lastRate.reset > Date.now()) return viewError('rate-limit', full);
+  const ses = ghSes();
+  if (!SERVER && !ses && lastRate && lastRate.remaining === 0 && lastRate.reset && lastRate.reset > Date.now()) return viewError('rate-limit', full);
   const my = ++running;
   viewAnalyzing(full);
   const slow = setTimeout(() => { const s = $('#slow'); if (s && my === running) s.textContent = 'Está tardando más de lo normal. GitHub a veces responde lento; seguimos revisando.'; }, 20000);
@@ -619,13 +813,37 @@ async function analyze(input) {
     if (res.guardado) { ctx.saved = res.analizadoEn; ctx.old = !!res.viejo; return Object.assign({ requests: [], rate: {} }, res.view); }
     return res.data;
   };
+  // Con la cuenta puesta: lo guardado en el servidor (no gasta) y, si no hay, desde este
+  // navegador con el cupo de la cuenta. Si la cuenta no puede, sigue el camino de siempre.
+  const viaGithub = async () => {
+    if (SERVER) {
+      let saved = null;
+      try { saved = await window.OjitoAPI.resultado(p.owner, p.repo); } catch (e) {}
+      if (my !== running) throw { kind: 'cancelado' };
+      if (saved && saved.analizadoEn && Date.now() - Date.parse(saved.analizadoEn) < 24 * 3600 * 1000) {
+        r = saved.result; ctx.saved = saved.analizadoEn; ctx.old = false;
+        return Object.assign({ requests: [], rate: {} }, saved.view);
+      }
+    }
+    try {
+      const d = await E.collect(p.owner, p.repo, { onStep, token: ses.token, thrifty: true });
+      ctx.gh = true; ghSaveRate(d.rate);
+      return d;
+    } catch (e) {
+      if (e && e.kind === 'bad-token') { ghEnd('anulado'); viewAnalyzing(full); return null; }
+      if (e && e.kind === 'rate-limit') { ghSaveRate(e.rate); ghOut = true; viewAnalyzing(full); return null; }
+      throw e;
+    }
+  };
   const onStep = (k, st, payload) => {
     if (my !== running) return;
     if (k === 'meta') { if (payload) $('#gh').innerHTML = ghCard(payload, null, null); return; }
     setCheck(k, st);
   };
   try {
-    if (SERVER) {
+    if (ses && !ses.demo) data = await viaGithub();
+    if (data) { /* listo con la cuenta */ }
+    else if (SERVER) {
       // 1. Si el servidor ya lo revisó hace menos de 24 horas, se muestra eso: no gasta consultas.
       let saved = null;
       try { saved = await window.OjitoAPI.resultado(p.owner, p.repo); } catch (e) {}
@@ -667,6 +885,7 @@ async function analyze(input) {
     lastErr = e || null;
     const kind = e && e.kind || 'other';
     if (FIELD_ERR[kind]) return viewHome(input, FIELD_ERR[kind]);
+    if (kind !== 'rate-limit') ghOut = false;
     if (kind === 'network' && EMBED) return viewBlocked();
     if (kind === 'network' && navigator.onLine !== false) return viewError('network', full);
     return viewError(ERR[kind] ? kind : 'other', full);
@@ -675,7 +894,7 @@ async function analyze(input) {
   if (my !== running) return;
   if (!SERVER) lastRate = data.rate;
   if (!r) { try { r = E.evaluate(data); } catch (e) { console.error(e); return viewError('other', full); } }
-  if (!ctx.saved && (!SERVER || ctx.local)) keepSet(full, data, r);
+  if (!ctx.saved && (!SERVER || ctx.local || ctx.gh)) keepSet(full, data, r);
   await new Promise((res) => setTimeout(res, 500));
   if (my !== running) return;
   viewResult(data, r, ctx);
@@ -705,6 +924,7 @@ function route() {
   if (h === 'si-ya-lo-ejecutaste') return viewRan();
   if (h === 'ya-analizados' || h.startsWith('ya-analizados?')) return viewAnalizados();
   if (h === 'como-funciona') return viewComo();
+  if (h === 'usar-mi-github') return viewGhAntes();
   // Una dirección del sitio que no existe: en el sitio publicado, cualquier ruta que no sea la de inicio.
   if (h || (SERVER && !/^\/(index\.html)?$/.test(location.pathname))) return view404();
   const q = new URLSearchParams(location.search).get('repo');
@@ -720,6 +940,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.pre-t')) $('#url').focus(); });
 document.addEventListener('submit', (e) => {
   if (e.target.id === 'f') { e.preventDefault(); analyze($('#url').value); }
+  else if (e.target.id === 'gha') { e.preventDefault(); if (!$('#ghc').checked) return $('#ghc').focus(); try { localStorage.setItem(GH_ACEPTO, LEGAL_V); } catch (x) {} ghGo(); }
   else if (e.target.id === 'hs') { e.preventDefault(); const v = $('#hsu').value.trim(); if (v) { $('#hsu').value = ''; analyze(v); } else $('#hsu').focus(); }
   else if (e.target.id === 'fa') { e.preventDefault(); const q = $('#aq').value.trim(); const f = anaF !== 'todos' ? `&f=${anaF}` : ''; location.hash = q || f ? `ya-analizados?q=${encodeURIComponent(q)}${f}` : 'ya-analizados'; }
 });
@@ -731,13 +952,27 @@ document.addEventListener('click', (e) => {
   try { history.replaceState(null, '', location.pathname + location.search + '#ya-analizados?' + new URLSearchParams(Object.assign(anaQ ? { q: anaQ } : {}, anaF !== 'todos' ? { f: anaF } : {}))); } catch (x) {}
   renderAna();
 });
+// Usar mi GitHub: entrar, ver qué se usa, salir y el menú del celular.
+document.addEventListener('change', (e) => { if (e.target.id === 'ghc') $('#ghgo').disabled = !e.target.checked; });
+document.addEventListener('click', (e) => {
+  const g = e.target.closest && e.target.closest('[data-gh],[data-gh-ver],[data-gh-salir],#ghtu');
+  const m = $('#ghm');
+  if (m && !m.hidden && (!g || g.id !== 'ghtu') && !e.target.closest('#ghm')) { m.hidden = true; $('#ghtu').setAttribute('aria-expanded', 'false'); }
+  if (!g) return;
+  e.preventDefault();
+  if (g.id === 'ghtu') { const open = m.hidden; m.hidden = !open; g.setAttribute('aria-expanded', String(open)); if (open) m.querySelector('button').focus(); }
+  else if (g.matches('[data-gh-salir]')) ghSalir();
+  else if (g.matches('[data-gh-ver]')) { ghIntent = g.dataset.ghVer || ''; if (!location.hash) lastView = app.innerHTML; location.hash = 'usar-mi-github'; }
+  else ghStart(g.dataset.gh || '');
+});
+document.addEventListener('keydown', (e) => { const m = $('#ghm'); if (e.key === 'Escape' && m && !m.hidden) { m.hidden = true; $('#ghtu').setAttribute('aria-expanded', 'false'); $('#ghtu').focus(); } });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-try],[data-demo],[data-home],[data-copy],[data-back],.brand');
   if (!t) return;
   if (t.matches('[data-try]')) { e.preventDefault(); analyze(t.dataset.try); }
   else if (t.matches('[data-demo]')) { e.preventDefault(); runDemo(+t.dataset.demo); }
   else if (t.matches('[data-home]') || t.matches('.brand')) { e.preventDefault(); running++; const home = SERVER ? '/' : location.pathname; if (location.hash) history.pushState(null, '', home); try { history.replaceState(null, '', home); } catch (x) {} viewHome(); }
-  else if (t.matches('[data-back]')) { e.preventDefault(); if (lastView) { const v = lastView; lastView = null; history.pushState(null, '', location.pathname + location.search); app.innerHTML = v; window.scrollTo(0, 0); } else { history.pushState(null, '', location.pathname); viewHome(); } }
+  else if (t.matches('[data-back]')) { e.preventDefault(); if (ghLegalBack && /^#(terminos|privacidad)$/.test(location.hash)) { ghLegalBack = false; location.hash = 'usar-mi-github'; } else if (lastView) { const v = lastView; lastView = null; history.pushState(null, '', location.pathname + location.search); app.innerHTML = v; window.scrollTo(0, 0); } else { history.pushState(null, '', location.pathname); viewHome(); } }
   else if (t.matches('[data-copy]')) {
     const inp = $('#sharel'); const done = () => toast('Enlace copiado');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, () => { inp.select(); document.execCommand && document.execCommand('copy'); done(); });
@@ -749,6 +984,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.matches('[data-back]')) return;
   const h = a.getAttribute('href').slice(1);
   if (['terminos', 'privacidad', 'si-ya-lo-ejecutaste', 'como-funciona'].includes(h) && !location.hash) lastView = app.innerHTML;
+  ghLegalBack = location.hash === '#usar-mi-github' && (h === 'terminos' || h === 'privacidad');
   if (h.startsWith('ya-analizados')) lastView = null;
 }, true);
 function toast(msg) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
@@ -757,7 +993,8 @@ window.addEventListener('hashchange', () => {
   if (h) return route();
   if (lastView) { app.innerHTML = lastView; lastView = null; } else viewHome();
 });
-route();
+ghHeader(); ghArm();
+if (!ghFromUrl()) { route(); ghRate(); }
 // Cuántas consultas quedan desde esta conexión. Este pedido no gasta del límite de GitHub.
 async function checkRate() {
   if (EMBED) return;
@@ -768,7 +1005,7 @@ async function checkRate() {
     if (!c || typeof c.remaining !== 'number') return;
     const fresh = { remaining: c.remaining, limit: c.limit, reset: c.reset * 1000 };
     if (SERVER) localRate = fresh; else lastRate = Object.assign({}, lastRate, fresh);
-    const el = $('#rl'); if (el) el.textContent = SERVER ? mixLine() : rateLine();
+    const el = $('#rl'); if (el && !el.classList.contains('ghrl')) el.textContent = SERVER ? mixLine() : rateLine();
   } catch (e) { /* sin conexión: se ve el texto general */ }
 }
 checkRate();

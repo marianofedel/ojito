@@ -466,3 +466,58 @@ details.tech[open]>summary>.ms:last-child{transform:rotate(180deg)}
 @media(max-width:899px){.verdict .counts{width:100%;padding-left:88px}}
 @media(max-width:899px) and (min-width:0){.verdict .mark{width:64px;height:64px}}
 [hidden]{display:none!important}
+
+/* ---- Usar mi GitHub (21 dic): encabezado, pantalla Antes de usar tu GitHub, avisos y recuadro del límite */
+.ghh{display:flex;align-items:center;gap:8px}
+.ghb{flex:none;height:44px;padding:0 16px;border-radius:var(--oj-radius-full);border:1.5px solid var(--oj-fieldLine);background:transparent;color:var(--oj-ink);font:inherit;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
+.ghb:hover{background:var(--oj-wash)}
+.ghb .sm{display:none}
+.ghlogo{flex:none}
+.ghon{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:var(--oj-radius-full);background:var(--oj-wash);border:1px solid var(--oj-line);font-size:15px;font-weight:700;white-space:nowrap}
+.ghsalir{flex:none;height:44px;padding:0 12px;border-radius:var(--oj-radius-full);border:0;background:transparent;color:var(--oj-ink);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ghsalir:hover{background:var(--oj-wash)}
+.ghmenu{display:none;position:relative}
+.ghtu{padding:0 8px 0 12px;gap:4px;border:1px solid var(--oj-line);box-shadow:inset 0 0 0 2px var(--oj-ink)}
+.ghtu .ms{font-size:20px}
+.ghm{position:absolute;right:0;top:52px;z-index:20;min-width:220px;padding:8px;background:var(--oj-surface);border-radius:var(--oj-radius-lg);box-shadow:var(--oj-shadow-overlay);display:flex;flex-direction:column;gap:4px}
+.ghm[hidden]{display:none}
+.ghm p{padding:6px 12px 2px}
+.ghm button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:var(--oj-radius-md, 10px);background:transparent;color:var(--oj-ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.ghm button:hover{background:var(--oj-wash)}
+@media(max-width:899px){
+  .ghb{padding:0 12px;gap:6px}
+  .ghb .lg{display:none}.ghb .sm{display:inline}
+  .ghon,.ghsalir{display:none}
+  .ghmenu{display:block}
+}
+@media(max-width:1279px){.hdr:has(.ghon) .hsearch{width:180px}}
+@media(max-width:1099px){.hsearch{width:180px}}
+@media(min-width:900px) and (max-width:1023px){.ghb .lg{display:none}.ghb .sm{display:inline}}
+@media(min-width:900px) and (max-width:999px){.ghon{padding:0 12px}.ghon .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.ghrl{display:inline-flex;align-items:flex-start;gap:6px;text-align:left}
+.ghrl .ms{font-size:18px;margin-top:1px}
+.ghaviso{margin-bottom:24px}
+.ghaviso .box .btn.sm{min-height:44px}
+/* Antes de usar tu GitHub */
+.ghantes{max-width:680px;display:flex;flex-direction:column;gap:32px}
+.ghhd{display:flex;flex-direction:column;gap:10px}
+.ghhd .back{align-self:flex-start;min-height:44px}
+.ghhd h1{font-size:clamp(36px,6vw,56px);line-height:1.05}
+.ghsec{background:var(--oj-surface);border:1px solid var(--oj-line);border-radius:var(--oj-radius-lg);padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.ghsec h2{font-size:24px;line-height:1.25}
+.ghsec ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.ghsec li{display:flex;gap:12px;align-items:flex-start}
+.ghsec li>.ms{font-size:24px}
+.ghsec .t{font-weight:700;font-size:18px;line-height:1.35}
+.ghok{display:flex;flex-direction:column;gap:16px}
+.casilla{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:16px;line-height:1.45}
+.casilla input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:1px 0 0;flex:none;border-radius:4px;border:1.5px solid #C9CFC9;background:#F3F1E7;cursor:pointer;display:grid;place-content:center}
+.casilla input:checked{background:#F3F1E7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231F4A3B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.casilla input:focus-visible{outline:var(--oj-focus);outline-offset:2px}
+@media(max-width:599px){.ghsec{padding:20px}.ghantes{gap:24px}}
+/* Recuadro del límite: ¿Tenés cuenta de GitHub? */
+.ghofer{background:var(--oj-surface);border:1px solid var(--oj-line);border-radius:var(--oj-radius-lg);padding:28px 32px;display:flex;flex-direction:column;gap:16px;max-width:680px}
+.ghofer-hd{display:flex;gap:12px;align-items:flex-start}
+.ghofer-hd>.ms{font-size:28px;color:var(--oj-hi)}
+.ghofer h2{font-size:28px;line-height:1.2;margin-bottom:6px}
+@media(max-width:599px){.ghofer{padding:20px}.ghofer h2{font-size:24px}}

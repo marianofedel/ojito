@@ -87,3 +87,33 @@ copia como `404.html`, que Cloudflare muestra con código 404 cuando la direcci�
   respuestas simuladas, y el motor es el mismo que el artefacto usa con repos reales.
 - El límite de 10 ms de CPU del plan gratis con un README muy grande. Si se pasa, Cloudflare corta
   ese pedido y habría que pensar en el plan pago (desde USD 5 por mes, decisión tuya).
+
+## Usar mi GitHub (21 de diciembre)
+
+La persona puede revisar con su propia cuenta de GitHub (hasta 5.000 consultas por hora, las suyas).
+Ojito usa una GitHub App **sin permisos**: según la documentación de GitHub, una app que actúa en nombre
+de una persona puede leer lo público sin que le den permisos, así que no ve repos privados ni puede cambiar nada.
+
+- `GET /api/github/entrar?state&challenge`: lleva a GitHub con PKCE (S256). La vuelta es la página de inicio.
+- `POST /api/github/token`: cambia el código por el acceso con el secreto de la app y se lo devuelve a la
+  página. No guarda nada y no entrega el acceso de refresco, así el acceso termina a las 8 horas.
+- `POST /api/github/salir`: le pide a GitHub que anule ese acceso.
+- En la página, el acceso queda en `sessionStorage` (solo esa pestaña). Las revisiones con la cuenta salen
+  del navegador y no van a Ya analizados.
+
+### Crear la GitHub App (paso tuyo, en la cuenta ojito-web)
+
+1. En github.com, con ojito-web: Settings > Developer settings > GitHub Apps > New GitHub App.
+2. **GitHub App name:** Ojito (si está tomado: Ojito revisor de repos). Es el nombre que ve la gente en la pantalla de GitHub.
+3. **Homepage URL:** https://ojito.marianofedel.com.ar
+4. **Callback URL:** https://ojito.marianofedel.com.ar/ (con la barra final).
+5. **Expire user authorization tokens:** marcada (viene así).
+6. **Request user authorization (OAuth) during installation** y **Enable Device Flow:** sin marcar.
+7. **Webhook > Active:** desmarcarla.
+8. **Permissions:** dejar todo en No access.
+9. **Where can this GitHub App be installed?:** Any account. Si queda en "Only on this account", solo ojito-web podría entrar.
+10. Create GitHub App. En la página de la app: copiar el **Client ID** y tocar **Generate a new client secret**.
+11. En Cloudflare > Workers > ojito > Configuración > Variables y secretos, agregar dos de tipo **Secreto**:
+    `GITHUB_APP_CLIENT_ID` (el Client ID) y `GITHUB_APP_CLIENT_SECRET` (el secreto). O desde esta carpeta:
+    `npx wrangler secret put GITHUB_APP_CLIENT_ID` y `npx wrangler secret put GITHUB_APP_CLIENT_SECRET`.
+    El secreto se pega ahí, nunca en un chat.

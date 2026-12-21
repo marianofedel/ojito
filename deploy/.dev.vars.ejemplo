@@ -4,3 +4,7 @@ ENTORNO=local
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 # Opcional: un token de solo lectura de repos públicos. Sin token, GitHub da 60 consultas por hora.
 GITHUB_TOKEN=
+# Opcional, para probar Usar mi GitHub en la compu: los datos de la GitHub App, con
+# http://localhost:8787/ agregada como dirección de vuelta (Callback URL) en la app.
+GITHUB_APP_CLIENT_ID=
+GITHUB_APP_CLIENT_SECRET=

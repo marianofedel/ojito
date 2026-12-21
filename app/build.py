@@ -108,6 +108,8 @@ src_all = app + engine
 icons = set(re.findall(r"ms\('([a-z_]+)'", src_all)) | set(re.findall(r"icon: '([a-z_]+)'", src_all))
 for v in [r"\['([a-z_]+)', '"]: icons |= set(re.findall(v, app))
 icons |= {'menu', 'search', 'link', 'check', 'data_object', 'expand_more', 'fact_check', 'open_in_new', 'arrow_forward', 'book', 'visibility', 'fork_right', 'star', 'history', 'folder', 'draft', 'link', 'calendar_today', 'person', 'flag', 'info', 'error', 'help', 'folder_open', 'science'}
+# Usar mi GitHub (íconos que app.js pasa en variables)
+icons |= {'check_circle', 'block', 'timer_off', 'logout', 'hourglass_empty', 'speed', 'public', 'lock', 'timer', 'history_toggle_off', 'refresh', 'login', 'task_alt', 'account_circle', 'bolt'}
 NOT_ICONS = {'no', 'sin', 'duda', 'alerta', 'oficial', 'parcial', 'parecido', 'terminos', 'privacidad'}
 icons = sorted(i for i in icons if re.fullmatch(r'[a-z_]+', i) and i not in NOT_ICONS)
 # Dos pedidos separados: con icon_names, Google recorta TODAS las familias del pedido a esas letras.
@@ -158,7 +160,7 @@ def page_html(fonts_head, extra_head='', extra_body='', mode_js=''):
 <header class="top"><div class="hd">
 <div class="hdl"><button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><span class="ms" aria-hidden="true">menu</span></button><a class="hlupa" href="#" data-home aria-label="Revisar otro repo"><span class="ms" aria-hidden="true">search</span></a><nav class="topnav" id="menu" aria-label="Principal"><a href="#ya-analizados">Ya analizados</a><a href="#como-funciona">Cómo funciona</a></nav></div>
 <a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['head']}</a>
-<div class="hdr"><form class="hsearch" id="hs" role="search" novalidate><label for="hsu" class="sr">Enlace de otro repo</label><span class="ms" aria-hidden="true">link</span><input id="hsu" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pegá el enlace de otro repo"><button type="submit" aria-label="Revisar"><span class="ms" aria-hidden="true">search</span></button></form>{'' if mode_js else '<span class="proto small muted">Prototipo</span>'}</div>
+<div class="hdr"><form class="hsearch" id="hs" role="search" novalidate><label for="hsu" class="sr">Enlace de otro repo</label><span class="ms" aria-hidden="true">link</span><input id="hsu" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pegá el enlace de otro repo"><button type="submit" aria-label="Revisar"><span class="ms" aria-hidden="true">search</span></button></form><div class="ghh" id="ghh"></div>{'' if mode_js else '<span class="proto small muted">Prototipo</span>'}</div>
 </div></header>
 <main id="app" tabindex="-1"><div class="wrap"><p>Cargando Ojito…</p></div></main>
 {'<div id="ts" class="wrap" style="display:flex;justify-content:center"></div>' if mode_js else ''}

@@ -164,4 +164,92 @@ await test('un pedido demasiado grande se rechaza', async () => {
   assert.equal(res.status, 400);
 });
 
+/* ------------------------------------------------------------ Usar mi GitHub */
+const STATE = 'abcdefghijklmnop0123456789_-xyz';
+const CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+const VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+const ghEnv = { ...env, GITHUB_APP_CLIENT_ID: 'Iv23liPRUEBA', GITHUB_APP_CLIENT_SECRET: 'secreto-app' };
+const get = (path) => new Request('https://ojito.test' + path);
+
+await test('entrar: lleva a GitHub con client_id, PKCE S256 y la vuelta a la página de inicio', async () => {
+  const res = await worker.fetch(get(`/api/github/entrar?state=${STATE}&challenge=${CHALLENGE}`), ghEnv, ctxNew());
+  assert.equal(res.status, 302);
+  const to = new URL(res.headers.get('location'));
+  assert.equal(to.origin + to.pathname, 'https://github.com/login/oauth/authorize');
+  assert.equal(to.searchParams.get('client_id'), 'Iv23liPRUEBA');
+  assert.equal(to.searchParams.get('redirect_uri'), 'https://ojito.test/');
+  assert.equal(to.searchParams.get('state'), STATE);
+  assert.equal(to.searchParams.get('code_challenge'), CHALLENGE);
+  assert.equal(to.searchParams.get('code_challenge_method'), 'S256');
+  assert.equal(to.searchParams.get('scope'), null);
+  assert.ok(!res.headers.get('location').includes('secreto'));
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+});
+
+await test('entrar: sin la app creada vuelve a la página con un error; datos raros dan 400', async () => {
+  const res = await worker.fetch(get(`/api/github/entrar?state=${STATE}&challenge=${CHALLENGE}`), env, ctxNew());
+  assert.equal(res.status, 302);
+  const to = new URL(res.headers.get('location'));
+  assert.equal(to.origin + to.pathname, 'https://ojito.test/');
+  assert.equal(to.searchParams.get('error'), 'no_disponible');
+  for (const q of [`state=corto&challenge=${CHALLENGE}`, `state=${STATE}&challenge=abc`, `state=${STATE}<script>&challenge=${CHALLENGE}`]) {
+    assert.equal((await worker.fetch(get('/api/github/entrar?' + q), ghEnv, ctxNew())).status, 400);
+  }
+});
+
+await test('token: canjea el código con el secreto y devuelve solo el acceso, sin el de refresco', async () => {
+  let sent = null;
+  globalThis.fetch = async (url, init = {}) => {
+    if (String(url) === 'https://github.com/login/oauth/access_token') {
+      sent = JSON.parse(init.body);
+      return new Response(JSON.stringify({ access_token: 'ghu_abcdefghijklmnopqrstuvwxyz0123', expires_in: 28800, refresh_token: 'ghr_no-se-entrega', refresh_token_expires_in: 15897600, scope: '', token_type: 'bearer' }), { headers: { 'content-type': 'application/json' } });
+    }
+    return gh(url, init);
+  };
+  const res = await worker.fetch(post('/api/github/token', { code: '0123456789abcdef0123', verifier: VERIFIER }, { origin: 'https://ojito.test' }), ghEnv, ctxNew());
+  globalThis.fetch = gh;
+  assert.equal(res.status, 200);
+  const out = await res.json();
+  assert.deepEqual(out, { token: 'ghu_abcdefghijklmnopqrstuvwxyz0123', expiresIn: 28800 });
+  assert.equal(sent.client_secret, 'secreto-app');
+  assert.equal(sent.code_verifier, VERIFIER);
+  assert.equal(sent.redirect_uri, 'https://ojito.test/');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  // Nada de esto queda en la base.
+  const db = env.DB._db;
+  for (const t of ['resultados', 'pedidos_revision', 'estado']) {
+    const rows = JSON.stringify(db.prepare(`SELECT * FROM ${t}`).all());
+    assert.ok(!rows.includes('ghu_') && !rows.includes('ghr_'));
+  }
+});
+
+await test('token: nunca dura más de 8 horas; código vencido, datos raros u otro sitio no pasan', async () => {
+  globalThis.fetch = async (url, init = {}) => {
+    const b = JSON.parse(init.body);
+    if (b.code === 'vencido00000') return new Response(JSON.stringify({ error: 'bad_verification_code' }), { headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify({ access_token: 'ghu_sinvencimiento000000' }), { headers: { 'content-type': 'application/json' } });
+  };
+  const ok = await worker.fetch(post('/api/github/token', { code: 'sinvence0000', verifier: VERIFIER }), ghEnv, ctxNew());
+  assert.equal((await ok.json()).expiresIn, 28800);
+  assert.equal((await worker.fetch(post('/api/github/token', { code: 'vencido00000', verifier: VERIFIER }), ghEnv, ctxNew())).status, 400);
+  assert.equal((await worker.fetch(post('/api/github/token', { code: 'x', verifier: VERIFIER }), ghEnv, ctxNew())).status, 400);
+  assert.equal((await worker.fetch(post('/api/github/token', { code: '0123456789abcdef0123', verifier: 'corto' }), ghEnv, ctxNew())).status, 400);
+  assert.equal((await worker.fetch(post('/api/github/token', { code: '0123456789abcdef0123', verifier: VERIFIER }, { origin: 'https://otro.sitio' }), ghEnv, ctxNew())).status, 403);
+  assert.equal((await worker.fetch(post('/api/github/token', { code: '0123456789abcdef0123', verifier: VERIFIER }), env, ctxNew())).status, 503);
+  globalThis.fetch = gh;
+});
+
+await test('salir: le pide a GitHub que anule el acceso con la app, y no acepta cualquier cosa', async () => {
+  let call = null;
+  globalThis.fetch = async (url, init = {}) => { call = { url: String(url), init }; return new Response(null, { status: 204 }); };
+  const res = await worker.fetch(post('/api/github/salir', { token: 'ghu_abcdefghijklmnopqrstuvwxyz0123' }), ghEnv, ctxNew());
+  globalThis.fetch = gh;
+  assert.equal(res.status, 204);
+  assert.equal(call.url, 'https://api.github.com/applications/Iv23liPRUEBA/token');
+  assert.equal(call.init.method, 'DELETE');
+  assert.equal(new Headers(call.init.headers).get('authorization'), 'Basic ' + btoa('Iv23liPRUEBA:secreto-app'));
+  assert.deepEqual(JSON.parse(call.init.body), { access_token: 'ghu_abcdefghijklmnopqrstuvwxyz0123' });
+  assert.equal((await worker.fetch(post('/api/github/salir', { token: 'cualquier cosa' }), ghEnv, ctxNew())).status, 400);
+});
+
 console.log(`\n${n} pruebas pasaron`);

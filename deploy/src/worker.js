@@ -15,6 +15,9 @@
  *   GET  /api/resultado/:o/:r   → el último resultado guardado de ese repo
  *   GET  /api/analizados?q=     → lista para la página Ya analizados (máx. 30)
  *   POST /api/revision          { repo, mensaje, email?, consiente, turnstile } → pedido de revisión (consiente solo si hay mail)
+ *   GET  /api/github/entrar     ?state&challenge → lleva a GitHub para Usar mi GitHub (GitHub App, PKCE)
+ *   POST /api/github/token      { code, verifier } → cambia el código por el acceso; no lo guarda
+ *   POST /api/github/salir      { token } → le pide a GitHub que anule ese acceso; no lo guarda
  *   todo lo demás               → archivos estáticos de ./public
  */
 import Engine from '../../app/src/engine.js';
@@ -69,6 +72,9 @@ async function api(request, env, ctx, url) {
   if (p === '/api/analizar' && request.method === 'POST') return analizar(request, env, ctx);
   if (p === '/api/revision' && request.method === 'POST') return revision(request, env);
   if (p === '/api/analizados' && request.method === 'GET') return analizados(env, url);
+  if (p === '/api/github/entrar' && request.method === 'GET') return githubEntrar(env, url);
+  if (p === '/api/github/token' && request.method === 'POST') return githubToken(request, env, url);
+  if (p === '/api/github/salir' && request.method === 'POST') return githubSalir(request, env, url);
   const m = /^\/api\/resultado\/([^/]+)\/([^/]+)$/.exec(p);
   if (m && request.method === 'GET') {
     const parsed = Engine.parseRepoUrl(`https://github.com/${decodeURIComponent(m[1])}/${decodeURIComponent(m[2])}`);
@@ -240,6 +246,91 @@ async function revision(request, env) {
     'INSERT INTO pedidos_revision (repo, mensaje, email, consiente_transferencia, creado_en) VALUES (?, ?, ?, ?, ?)'
   ).bind(key(parsed.owner, parsed.repo), mensaje, email || null, email ? 1 : 0, new Date().toISOString()).run();
   return json({ ok: true }, 201);
+}
+
+/* ------------------------------------------------------------ Usar mi GitHub
+ * GitHub App sin permisos: el acceso de la persona solo lee lo público, con su propio
+ * cupo de GitHub. El servidor cambia el código por el acceso y se lo devuelve al
+ * navegador, que lo guarda solo en esa pestaña. Acá no se guarda nada: ni el acceso,
+ * ni quién entró, ni qué revisó. El acceso de refresco no se entrega, así el acceso
+ * se termina a las 8 horas como dicen Términos y Privacidad.
+ * Secretos: GITHUB_APP_CLIENT_ID y GITHUB_APP_CLIENT_SECRET.
+ */
+const GH_MAX_SEG = 8 * 3600;
+const B64URL = /^[A-Za-z0-9_-]+$/;
+
+// La dirección de vuelta registrada en la GitHub App: la página de inicio del sitio.
+const vueltaDe = (env, url) => env.GITHUB_APP_VUELTA || `${url.origin}/`;
+
+function githubEntrar(env, url) {
+  const state = url.searchParams.get('state') || '';
+  const challenge = url.searchParams.get('challenge') || '';
+  if (state.length < 16 || state.length > 128 || !B64URL.test(state) || challenge.length !== 43 || !B64URL.test(challenge)) {
+    return json({ error: 'bad-request' }, 400);
+  }
+  let to;
+  if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET) {
+    // Todavía no está creada la app: se vuelve a la página, que avisa que no se pudo entrar.
+    to = new URL(vueltaDe(env, url));
+    to.searchParams.set('error', 'no_disponible');
+    to.searchParams.set('state', state);
+  } else {
+    to = new URL('https://github.com/login/oauth/authorize');
+    to.searchParams.set('client_id', env.GITHUB_APP_CLIENT_ID);
+    to.searchParams.set('redirect_uri', vueltaDe(env, url));
+    to.searchParams.set('state', state);
+    to.searchParams.set('code_challenge', challenge);
+    to.searchParams.set('code_challenge_method', 'S256');
+  }
+  return new Response(null, { status: 302, headers: { location: to.toString(), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+}
+
+// Solo se aceptan pedidos que salen de la propia página de Ojito.
+const mismoOrigen = (request, url) => { const o = request.headers.get('origin'); return !o || o === url.origin; };
+
+async function githubToken(request, env, url) {
+  if (!mismoOrigen(request, url)) return json({ error: 'origin' }, 403);
+  if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET) return json({ error: 'no-disponible' }, 503);
+  const body = await readJson(request);
+  const code = body && typeof body.code === 'string' ? body.code : '';
+  const verifier = body && typeof body.verifier === 'string' ? body.verifier : '';
+  if (code.length < 8 || code.length > 128 || !B64URL.test(code) || verifier.length < 43 || verifier.length > 128 || !/^[A-Za-z0-9._~-]+$/.test(verifier)) {
+    return json({ error: 'bad-request' }, 400);
+  }
+  let out;
+  try {
+    const r = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'Ojito' },
+      body: JSON.stringify({ client_id: env.GITHUB_APP_CLIENT_ID, client_secret: env.GITHUB_APP_CLIENT_SECRET, code, code_verifier: verifier, redirect_uri: vueltaDe(env, url) }),
+    });
+    out = await r.json();
+  } catch (e) {
+    return json({ error: 'github-down' }, 502);
+  }
+  if (!out || typeof out.access_token !== 'string' || !out.access_token) return json({ error: 'github-code' }, 400);
+  const seg = Math.min(+out.expires_in || GH_MAX_SEG, GH_MAX_SEG);
+  return json({ token: out.access_token, expiresIn: seg }, 200);
+}
+
+async function githubSalir(request, env, url) {
+  if (!mismoOrigen(request, url)) return json({ error: 'origin' }, 403);
+  const body = await readJson(request);
+  const token = body && typeof body.token === 'string' ? body.token : '';
+  if (!/^gh[uo]_[A-Za-z0-9_]{10,255}$/.test(token)) return json({ error: 'bad-request' }, 400);
+  if (env.GITHUB_APP_CLIENT_ID && env.GITHUB_APP_CLIENT_SECRET) {
+    try {
+      await fetch(`https://api.github.com/applications/${encodeURIComponent(env.GITHUB_APP_CLIENT_ID)}/token`, {
+        method: 'DELETE',
+        headers: {
+          authorization: 'Basic ' + btoa(`${env.GITHUB_APP_CLIENT_ID}:${env.GITHUB_APP_CLIENT_SECRET}`),
+          accept: 'application/vnd.github+json', 'content-type': 'application/json', 'user-agent': 'Ojito',
+        },
+        body: JSON.stringify({ access_token: token }),
+      });
+    } catch (e) { /* si GitHub no responde, el acceso igual vence solo a las 8 horas */ }
+  }
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
 }
 
 /* ------------------------------------------------------------ plazos de borrado */

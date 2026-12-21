@@ -35,6 +35,8 @@
     "TURNSTILE_SITE_KEY": "0x4AAAAAAG25Pk7JtXEfE6HB"    // la clave pública del widget de Turnstile (no es secreta); la página la trae puesta desde app/build.py
   },
   // Secretos (nunca en este archivo): GITHUB_TOKEN y TURNSTILE_SECRET, con `npx wrangler secret put`.
+  // Usar mi GitHub: GITHUB_APP_CLIENT_ID y GITHUB_APP_CLIENT_SECRET, de la GitHub App de la cuenta ojito-web.
+  // Sin esos dos, el botón "Entrar con GitHub" vuelve a la página con el aviso "No pudimos terminar la entrada".
 
   // PROPUESTA: el subdominio que elegiste. Al publicar, Cloudflare crea el DNS y el certificado.
   "routes": [{ "pattern": "ojito.marianofedel.com.ar", "custom_domain": true }],
