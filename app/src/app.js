@@ -240,14 +240,14 @@ function viewGhAntes() {
   const li = (icon, h, p) => `<li>${ms(icon)}<div><p class="t">${esc(h)}</p><p class="muted">${esc(p)}</p></div></li>`;
   show(`<div class="wrap"><article class="ghantes">
     <div class="ghhd"><a class="back" href="#" data-back>${ms('arrow_back')}Volver</a><h1>Antes de usar tu GitHub</h1><p class="lead">Te contamos qué usamos de tu cuenta y qué no. Se lee en un minuto.</p></div>
-    <section class="ghsec"><h2>Qué usamos</h2><ul>
+    <div class="ghcols"><section class="ghsec ghusa"><h2>Qué usamos</h2><ul>
       ${li('speed', 'Tu cupo de consultas a GitHub', 'GitHub le da a cada cuenta hasta 5.000 consultas por hora. Ojito usa 3 por revisión.')}
       ${li('public', 'Solo para leer lo público', 'Los mismos repos, archivos y Releases que ve cualquiera sin entrar.')}</ul></section>
-    <section class="ghsec"><h2>Qué no hacemos</h2><ul>
+    <section class="ghsec ghno"><h2>Qué no hacemos</h2><ul>
       ${li('lock', 'No entramos a tus repos privados', 'Ojito no le pide a GitHub ningún permiso, así que no puede verlos ni publicar nada en tu nombre.')}
       ${li('timer', 'No guardamos tu acceso', 'Queda solo en esta pestaña. Se borra al cerrarla, cuando tocás Salir o a las 8 horas.')}
       ${li('history_toggle_off', 'Lo que revises así no va a Ya analizados', 'Como pasa cuando revisamos desde tu navegador.')}</ul></section>
-    <div class="box">${ms('info')}<div><h3>GitHub te va a mostrar su propia pantalla</h3><p>Ahí dice que Ojito podrá "actuar en tu nombre". Es el texto que GitHub muestra para todas las apps. Como Ojito no pide permisos, solo puede leer lo que ya es público.</p></div></div>
+    <div class="box ghinfo">${ms('info')}<div><h3>GitHub te va a mostrar su propia pantalla</h3><p>Ahí dice que Ojito podrá "actuar en tu nombre". Es el texto que GitHub muestra para todas las apps. Como Ojito no pide permisos, solo puede leer lo que ya es público.</p></div></div></div>
     ${ya ? `<div class="box">${ms('task_alt')}<div><h3>Ya aceptaste antes</h3><p>Si ya aceptaste los términos en esta compu y no cambiaron, no te los volvemos a pedir: vas directo a GitHub.</p></div></div>` : ''}
     <form class="ghok" id="gha" novalidate>
       <label class="casilla sinfx"><input type="checkbox" id="ghc"${ya ? ' checked' : ''}><span>Leí y acepto los <a href="#terminos">Términos</a> y la <a href="#privacidad">Política de privacidad</a> de Ojito.</span></label>
