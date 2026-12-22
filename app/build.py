@@ -238,6 +238,15 @@ if '--sitio' in sys.argv:
     site = page_html(PRELOAD + '\n<style>' + css + '</style>', extra_head=SITE_HEAD, mode_js=mode_js,
                      extra_body='<script>' + api_js + '</script>\n')
     # En el sitio el favicon va como archivo (22 dic): la página pesa unos 14 KB menos y el navegador lo guarda aparte.
+    # Rendimiento (22 dic): el código va en /ojito.js con defer, en el mismo orden que antes. Así la página se dibuja
+    # ("Cargando Ojito…", encabezado y fondo) sin esperar a que el navegador lea y ejecute todo el código.
+    inline = f'<script>{mode_js}{data_js}</script>\n<script>{engine}</script>\n<script>{api_js}</script>\n<script>{app}</script>'
+    assert site.count(inline) == 1
+    site = site.replace(inline, '<script src="/ojito.js" defer></script>')
+    js = '\n;\n'.join([mode_js + data_js, engine, api_js, app]) + '\n'
+    open(os.path.join(SITIO, 'ojito.js'), 'w', encoding='utf8').write(js)
+    # Turnstile después de ojito.js (defer respeta el orden), así ojitoTurnstileListo ya existe cuando carga.
+    site = site.replace('onload=ojitoTurnstileListo" async defer>', 'onload=ojitoTurnstileListo" defer>')
     site = site.replace(ICON_HEAD, '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="icon" href="/favicon.ico" sizes="32x32">\n', 1)
     assert 'fonts.googleapis' not in site and 'fonts.gstatic' not in site
     open(os.path.join(SITIO, 'index.html'), 'w', encoding='utf8').write(site)
