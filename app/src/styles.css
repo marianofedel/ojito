@@ -283,9 +283,10 @@ body[data-board="3"]{--oj-board:var(--oj-board-3)}
 body[data-board="4"]{--oj-board:var(--oj-board-4)}
 body[data-board="5"]{--oj-board:var(--oj-board-5)}
 body[data-board="6"]{--oj-board:var(--oj-board-6)}
-.oj-polvo .mancha{position:absolute;width:62%;height:260px;background:radial-gradient(closest-side,rgba(243,241,231,.06),rgba(243,241,231,0))}
-.oj-polvo .m1{left:-6%;top:16%;transform:rotate(-7deg)}
-.oj-polvo .m2{left:44%;top:52%;width:58%;height:220px;transform:rotate(5deg);background:radial-gradient(closest-side,rgba(243,241,231,.05),rgba(243,241,231,0))}
+/* 22 dic: las manchas se ubican con translate desde 0,0, así no cuentan como salto de diseño si la capa cambia de tamaño al cargar */
+.oj-polvo .mancha{position:absolute;left:0;top:0;width:62%;height:260px;background:radial-gradient(closest-side,rgba(243,241,231,.06),rgba(243,241,231,0))}
+.oj-polvo .m1{translate:-6vw 16vh;transform:rotate(-7deg)}
+.oj-polvo .m2{translate:44vw 52vh;width:58%;height:220px;transform:rotate(5deg);background:radial-gradient(closest-side,rgba(243,241,231,.05),rgba(243,241,231,0))}
 .oj-polvo .borr{position:absolute;overflow:visible}
 body[data-pantalla="inicio"] .oj-polvo .borr{display:none}
 @media(max-width:599px){.oj-polvo .borr{scale:.7}}
@@ -652,3 +653,5 @@ details.tech[open]>summary>.ms:last-child{transform:rotate(180deg)}
   .list a,.list a:first-child{border:1px solid var(--oj-line);border-radius:var(--oj-radius-lg);background:var(--oj-surface);padding:14px 18px;min-height:72px}
   .list a:hover{background:var(--oj-wash);border-color:var(--oj-ink)}
 }
+/* 22 dic: mientras carga Ojito, el pie no se muestra (si no, sube y baja al aparecer Inicio y cuenta como salto) */
+body:has(#app > .cargando) .foot{display:none}

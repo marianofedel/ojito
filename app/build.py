@@ -26,7 +26,7 @@ BORR = [('M4 14c14-10 22 8 36 0s22-10 36 0 22 8 36 0 22-10 36 0 16 6 18 2', 170,
 POLVO = ('<div class="oj-polvo" aria-hidden="true"><svg aria-hidden="true"><rect width="100%" height="100%" fill="#fff" filter="url(#nube)" opacity="0.20"></rect>'
          '<rect width="100%" height="100%" fill="#fff" filter="url(#polvo)" opacity="0.26"></rect></svg>'
          '<i class="mancha m1"></i><i class="mancha m2"></i>'
-         + ''.join(f'<svg class="borr" width="{int(w*1.3)}" height="{int(h*1.3)}" viewBox="0 0 {w} {h}" aria-hidden="true" style="left:{x};top:{y};width:{int(w*1.3)}px;height:{int(h*1.3)}px;transform:rotate({r}deg)">'
+         + ''.join(f'<svg class="borr" width="{int(w*1.3)}" height="{int(h*1.3)}" viewBox="0 0 {w} {h}" aria-hidden="true" style="left:0;top:0;translate:{x[:-1]}vw {y[:-1]}vh;width:{int(w*1.3)}px;height:{int(h*1.3)}px;transform:rotate({r}deg)">'
                    f'<path d="{d}" fill="none" stroke="#F3F1E7" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"></path></svg>'
                    for d, w, h, sw, x, y, r in BORR) + '</div>')
 demos = json.load(open(os.path.join(HERE, 'src', 'demos.json')))
@@ -124,7 +124,17 @@ b64 = lambda f: base64.b64encode(open(os.path.join(ICONOS, f), 'rb').read()).dec
 ICON_HEAD = (f'<link rel="icon" href="data:image/svg+xml;base64,{b64("favicon.svg")}" type="image/svg+xml">\n'
              f'<link rel="icon" href="data:image/png;base64,{b64("favicon-32.png")}" sizes="32x32" type="image/png">\n')
 SHARE_DESC = 'Antes de bajar un repo, echale un ojito. Pegá el enlace de GitHub y te decimos, en palabras simples, si tiene señales de esconder algo dañino.'
-SITE_HEAD = ('<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="manifest" href="/site.webmanifest">\n'
+# SEO (22 dic): descripción para Google, dirección canónica y datos estructurados (WebApplication).
+SITE_URL = 'https://ojito.marianofedel.com.ar/'
+SEO_DESC = 'Revisá gratis si un repo público de GitHub tiene señales de ser malicioso antes de bajarlo o ejecutarlo. Pegá el enlace y te lo explicamos en palabras simples.'
+SEO_LD = json.dumps({'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'Ojito', 'url': SITE_URL,
+    'description': SEO_DESC, 'inLanguage': 'es-AR', 'applicationCategory': 'SecurityApplication', 'operatingSystem': 'Web',
+    'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'ARS'},
+    'author': {'@type': 'Person', 'name': 'Mariano Fedel', 'url': 'https://marianofedel.com.ar'}}, ensure_ascii=False)
+SITE_HEAD = (f'<meta name="description" content="{html.escape(SEO_DESC)}">\n<link rel="canonical" href="{SITE_URL}">\n'
+             f'<meta property="og:url" content="{SITE_URL}"><meta property="og:type" content="website">\n'
+             f'<script type="application/ld+json">{SEO_LD}</script>\n'
+             '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="manifest" href="/site.webmanifest">\n'
              '<meta property="og:title" content="Ojito · Antes de bajar un repo, echale un ojito">\n'
              f'<meta property="og:description" content="{html.escape(SHARE_DESC)}">\n'
              '<meta property="og:image" content="https://ojito.marianofedel.com.ar/compartir/compartir-general.png">\n'
@@ -132,6 +142,8 @@ SITE_HEAD = ('<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link 
              '<meta property="og:site_name" content="Ojito"><meta property="og:locale" content="es_AR">\n'
              '<meta name="twitter:card" content="summary_large_image">\n')
 
+GH_LOGO = re.search(r"const GH_LOGO = '([^']+)';", app).group(1)
+GHH_INICIAL = f'<button class="ghb" type="button" data-gh>{GH_LOGO}<span class="lg">Entrar con GitHub</span><span class="sm">Entrar</span></button>'
 data = {'marks': marks, 'ring': ring, 'eye': {'logo': eye['logo'], 'anim': eye['anim']}, 'demos': demos, 'legal': LEGAL}
 data_js = 'window.OJ=' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + ';'
 
@@ -160,9 +172,9 @@ def page_html(fonts_head, extra_head='', extra_body='', mode_js=''):
 <header class="top"><div class="hd">
 <a class="brand" href="#" aria-label="Ojito, ir al inicio">{eye['head']}</a>
 <nav class="topnav" id="menu" aria-label="Principal"><a href="#ya-analizados">Ya analizados</a><a href="#como-funciona">Cómo funciona</a></nav>
-<div class="hdr"><form class="hsearch" id="hs" role="search" novalidate><label for="hsu" class="sr">Enlace de otro repo</label><span class="ms" aria-hidden="true">link</span><input id="hsu" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pegá el enlace de otro repo"><button type="submit" aria-label="Revisar"><span class="ms" aria-hidden="true">search</span></button></form><a class="hlupa" href="#" data-home aria-label="Revisar otro repo"><span class="ms" aria-hidden="true">search</span></a><div class="ghh" id="ghh"></div>{'' if mode_js else '<span class="proto small muted">Prototipo</span>'}<button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><span class="ms" aria-hidden="true">menu</span></button></div>
+<div class="hdr"><form class="hsearch" id="hs" role="search" novalidate><label for="hsu" class="sr">Enlace de otro repo</label><span class="ms" aria-hidden="true">link</span><input id="hsu" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pegá el enlace de otro repo"><button type="submit" aria-label="Revisar"><span class="ms" aria-hidden="true">search</span></button></form><a class="hlupa" href="#" data-home aria-label="Revisar otro repo"><span class="ms" aria-hidden="true">search</span></a><div class="ghh" id="ghh">{GHH_INICIAL}</div>{'' if mode_js else '<span class="proto small muted">Prototipo</span>'}<button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú"><span class="ms" aria-hidden="true">menu</span></button></div>
 </div></header>
-<main id="app" tabindex="-1"><div class="wrap"><p>Cargando Ojito…</p></div></main>
+<main id="app" tabindex="-1"><div class="wrap cargando"><p>Cargando Ojito…</p></div></main>
 {'<div id="ts" class="wrap" style="display:flex;justify-content:center"></div>' if mode_js else ''}
 <footer class="foot"><div class="wrap fcol"><span class="feye" aria-hidden="true">{eye['logo']}</span><p>© 2026 Mariano Fedel · <a href="https://marianofedel.com.ar" rel="noopener">marianofedel.com.ar</a></p><nav aria-label="Pie"><a href="#como-funciona">Cómo funciona</a><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a></nav></div></footer>
 <script>{mode_js}{data_js}</script>
@@ -188,21 +200,26 @@ if '--sitio' in sys.argv:
     import urllib.request
     SITIO = os.path.join(HERE, 'sitio'); FONTS = os.path.join(SITIO, 'fonts')
     os.makedirs(FONTS, exist_ok=True)
-    for f in os.listdir(FONTS): os.remove(os.path.join(FONTS, f))
     UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
     get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=60).read()
-    css = '\n'.join(get(u).decode('utf8') for u in FONT_URLS)
-    seen = {}
-    def local(m):
-        url = m.group(1)
-        if url not in seen:
-            name = 'f%02d.woff2' % len(seen)
-            open(os.path.join(FONTS, name), 'wb').write(get(url))
-            seen[url] = name
-        return 'url(/fonts/%s)' % seen[url]
-    css = re.sub(r'url\((https://fonts\.gstatic\.com/[^)]+)\)', local, css)
-    css = re.sub(r'/\*.*?\*/\s*', '', css, flags=re.S)
-    open(os.path.join(FONTS, 'fuentes.css'), 'w', encoding='utf8').write(css)
+    # Primero se baja todo a memoria; si Google Fonts no responde, se usan las fuentes que ya están en sitio/fonts/.
+    try:
+        css = '\n'.join(get(u).decode('utf8') for u in FONT_URLS)
+        seen, files = {}, {}
+        def local(m):
+            url = m.group(1)
+            if url not in seen:
+                seen[url] = 'f%02d.woff2' % len(seen); files[seen[url]] = get(url)
+            return 'url(/fonts/%s)' % seen[url]
+        css = re.sub(r'url\((https://fonts\.gstatic\.com/[^)]+)\)', local, css)
+        css = re.sub(r'/\*.*?\*/\s*', '', css, flags=re.S)
+        for f in os.listdir(FONTS): os.remove(os.path.join(FONTS, f))
+        for name, b in files.items(): open(os.path.join(FONTS, name), 'wb').write(b)
+        open(os.path.join(FONTS, 'fuentes.css'), 'w', encoding='utf8').write(css)
+    except OSError as e:
+        print('Google Fonts no respondió (%s): uso las fuentes guardadas en sitio/fonts/' % e)
+        css = rd(FONTS, 'fuentes.css')
+        seen = {f: f for f in os.listdir(FONTS) if f.endswith('.woff2')}
     api_js = rd(OJ, 'deploy', 'cliente', 'ojito-api.js')
     key = os.environ.get('TURNSTILE_SITE_KEY', '0x4AAAAAAG25Pk7JtXEfE6HB')  # clave pública del widget de ojito.marianofedel.com.ar (modo invisible)
     mode_js = 'window.OJ_MODE=' + json.dumps({'server': True, 'turnstileKey': key}) + ';'
@@ -210,8 +227,24 @@ if '--sitio' in sys.argv:
     for f in ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest']:
         shutil.copy(os.path.join(ICONOS, f), os.path.join(SITIO, f))
     shutil.copytree(os.path.join(ICONOS, 'compartir'), os.path.join(SITIO, 'compartir'), dirs_exist_ok=True)
-    site = page_html('<link rel="stylesheet" href="/fonts/fuentes.css">', extra_head=SITE_HEAD, mode_js=mode_js,
+    def pick(block):
+        latin = 'U+0000-00FF' in block
+        return ('Material Symbols' in block) or (latin and ("'Bitter'" in block and '800' in block or "'Chivo'" in block and '400' in block))
+    pre = []
+    for block in re.findall(r'@font-face\s*\{[^}]*\}', css):
+        f = re.search(r'url\((/fonts/[^)]+)\)', block).group(1)
+        if pick(block) and f not in pre: pre.append(f)
+    PRELOAD = ''.join(f'<link rel="preload" href="{f}" as="font" type="font/woff2" crossorigin>' for f in pre)
+    site = page_html(PRELOAD + '\n<style>' + css + '</style>', extra_head=SITE_HEAD, mode_js=mode_js,
                      extra_body='<script>' + api_js + '</script>\n')
+    # En el sitio el favicon va como archivo (22 dic): la página pesa unos 14 KB menos y el navegador lo guarda aparte.
+    site = site.replace(ICON_HEAD, '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="icon" href="/favicon.ico" sizes="32x32">\n', 1)
     assert 'fonts.googleapis' not in site and 'fonts.gstatic' not in site
     open(os.path.join(SITIO, 'index.html'), 'w', encoding='utf8').write(site)
+    # Para buscadores (22 dic): robots.txt deja pasar todo menos /api/ y avisa dónde está el mapa del sitio.
+    import datetime
+    open(os.path.join(SITIO, 'robots.txt'), 'w', encoding='utf8').write(f'User-agent: *\nDisallow: /api/\n\nSitemap: {SITE_URL}sitemap.xml\n')
+    open(os.path.join(SITIO, 'sitemap.xml'), 'w', encoding='utf8').write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f'  <url><loc>{SITE_URL}</loc><lastmod>{datetime.date.today().isoformat()}</lastmod></url>\n</urlset>\n')
     print('sitio/index.html', round(len(site.encode()) / 1024), 'KB ·', len(seen), 'fuentes · Turnstile', 'de prueba' if key.startswith('1x0000') else 'real')
